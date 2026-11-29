@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStudio } from "@/lib/tenant";
-import { startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 import { getAppointmentAmount, isFreeAmount } from "@/lib/pricing";
+import { chihuahuaPeriodRange } from "@/lib/periods";
 
 export async function GET(req: Request) {
   const ctx = await requireStudio();
@@ -10,14 +10,13 @@ export async function GET(req: Request) {
   const { studioId } = ctx;
 
   const { searchParams } = new URL(req.url);
-  const period = searchParams.get("period") ?? "week";
+  const period = searchParams.get("period") === "month" ? "month" : "week";
 
-  const now = new Date();
-  const start = period === "week" ? startOfWeek(now, { weekStartsOn: 1 }) : startOfMonth(now);
-  const end = period === "week" ? endOfWeek(now, { weekStartsOn: 1 }) : endOfMonth(now);
+  // Mismo rango que la pantalla de Ingresos, en hora de Chihuahua.
+  const { start, end } = chihuahuaPeriodRange(period);
 
   const appointments = await prisma.appointment.findMany({
-    where: { studioId, date: { gte: start, lte: end } },
+    where: { studioId, date: { gte: start, lt: end } },
     include: { services: true },
   });
 
