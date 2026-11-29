@@ -62,6 +62,7 @@ export default function BookingCalendar({ onDateTimeSelect, totalDuration }: Boo
                 key={date.toString()}
                 onClick={() => { setSelectedDate(date); setSelectedTime(null); }}
                 aria-pressed={!!isSelected}
+                data-testid="booking-day"
                 className={`
                   snap-start flex-shrink-0 w-[72px] sm:w-auto h-24 flex flex-col items-center justify-center border-2 transition-all duration-300
                   /* APLICAMOS CLASE HAND-DRAWN (Bordes orgánicos) */
@@ -113,6 +114,7 @@ export default function BookingCalendar({ onDateTimeSelect, totalDuration }: Boo
                   key={time}
                   onClick={() => { setSelectedTime(time); onDateTimeSelect(selectedDate, time); }}
                   aria-pressed={selectedTime === time}
+                  data-testid="booking-time"
                   className={`
                     py-3 text-sm font-bold transition-all duration-200 border-2 hand-drawn
                     ${selectedTime === time 

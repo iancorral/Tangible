@@ -20,6 +20,7 @@ export function ServiceCardItem({ service, onSelect, isSelected }: ServiceCardPr
       type="button"
       onClick={() => onSelect(service)}
       aria-pressed={isSelected}
+      data-testid="service-option"
       className={`group flex h-full w-full items-start gap-3 rounded-2xl border-2 bg-white p-4 text-left transition-all active:scale-[0.99] ${
         isSelected
           ? "border-salon-lavender shadow-folk-purple"
@@ -85,6 +86,7 @@ export function CategoryAccordion({ category, services, selectedServices, onSele
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={panelId}
+        data-testid="service-category"
         className={`flex w-full items-center justify-between px-5 py-4 transition-colors ${open ? colors.bg : 'bg-white'}`}
       >
         <span className="flex items-center gap-3">

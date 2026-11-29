@@ -88,8 +88,9 @@ export default function ClientForm({ onSubmit, isSubmitting, onGoBack }: ClientF
           </div>
           
           <button
-          onClick={() => handleSubmit()} 
+          onClick={() => handleSubmit()}
           disabled={isSubmitting}
+          data-testid="booking-submit"
           className="w-full bg-salon-olive text-salon-white py-4 px-6 rounded-2xl font-bold text-sm uppercase tracking-widest shadow-folk mb-4 transform active:scale-[0.98] transition-all border-2 border-salon-olive hover:bg-salon-olive/90"
         >
             {isSubmitting ? 'AGENDANDO...' : 'CONFIRMAR CITA'}
@@ -137,6 +138,7 @@ export default function ClientForm({ onSubmit, isSubmitting, onGoBack }: ClientF
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. María Pérez"
+              data-testid="client-name"
               className="w-full bg-white border-2 border-salon-gray/30 px-4 py-3 text-salon-brown focus:border-salon-lavender focus:ring-0 outline-none transition-all hand-drawn placeholder:text-salon-gray/40 font-medium"
             />
           </div>
@@ -154,6 +156,7 @@ export default function ClientForm({ onSubmit, isSubmitting, onGoBack }: ClientF
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Ej. 614 123 4567"
+              data-testid="client-phone"
               className="w-full bg-white border-2 border-salon-gray/30 px-4 py-3 text-salon-brown focus:border-salon-lavender focus:ring-0 outline-none transition-all hand-drawn placeholder:text-salon-gray/40 font-medium"
             />
           </div>
@@ -171,6 +174,7 @@ export default function ClientForm({ onSubmit, isSubmitting, onGoBack }: ClientF
             <button
               type="submit"
               disabled={isSubmitting}
+              data-testid="booking-submit"
               className="w-full bg-salon-olive text-salon-white py-4 px-6 rounded-2xl font-bold text-sm uppercase tracking-widest shadow-folk mb-4 transform active:scale-[0.98] transition-all border-2 border-salon-olive hover:bg-salon-olive/90"
             >
               {isSubmitting ? 'AGENDANDO...' : 'CONFIRMAR RESERVA'}

@@ -29,7 +29,8 @@ npx prisma generate
 npm run dev
 ```
 
-- Antes de entregar: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm audit`.
+- Antes de entregar: `npm run typecheck`, `npm run lint`, `npm test`, `npm run e2e`, `npm audit`.
+- `npm run e2e`: recorrido con clics (Playwright, celular y escritorio) sobre el build servido, contra una MongoDB temporal en memoria con datos de `e2e/seed.ts`; nunca toca la base real. `npm run e2e -- --serve` deja la app de prueba en `http://127.0.0.1:3100` (panel en `/admin`, cuenta en `e2e/constants.ts`); ciérrala con Ctrl+C. `--no-build` reusa el último build. Los botones clave llevan `data-testid` para que las pruebas no dependan del diseño: no quitarlos al rediseñar.
 - `npm test` pasa por `scripts/vitest.mjs`: en Windows, Vitest 4+ no corre ninguna prueba si la terminal abre en `c:\` (minúscula, como VS Code). No llamar `npx vitest` directo desde ahí.
 - Detener `next dev` antes de `prisma generate` o `npm run build`: en Windows el motor de Prisma queda bloqueado (EPERM).
 - Si `npm install` truena con `Cannot read properties of null (reading 'edgesOut')` (npm 10), hacer el cambio con `npx npm@11 install ...` y luego `npm install` normal para que el lock quede compatible con npm 10 (el de CI).
@@ -39,7 +40,7 @@ npm run dev
 
 ## Pendientes
 
-- Prueba de recorrido con clics (celular y escritorio, sobre el build servido) como comando del proyecto.
+- Rediseño con el sistema de la maqueta G en todo (sitio, reserva, panel): maquetas H (panel) e I (reserva) en `design/mockups/` esperando visto bueno de Tania. Las pruebas e2e son la red: ampliar a cobro, nueva cita, notas, horario, premios y tarjeta de sellos antes de tocar cada pantalla.
 - CSP de producción permite `'unsafe-eval'` y `'unsafe-inline'` en scripts (`next.config.ts`); endurecer con nonce.
 - `CRON_SECRET` está en `.env` pero ningún código lo usa: confirmar si sobra.
 - Confirmar si ya se hicieron los pasos 7 a 11 del subdominio (DNS, `ADMIN_HOST` en Vercel, reinstalar la app).

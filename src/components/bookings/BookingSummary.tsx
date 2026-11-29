@@ -74,6 +74,7 @@ export default function BookingSummary({ services, bookingDate, onRemove, onCont
               type="button"
               onClick={onContinue}
               disabled={continueDisabled}
+              data-testid="booking-continue"
               className="mt-4 w-full rounded-2xl bg-salon-olive py-3.5 text-xs font-black uppercase tracking-widest text-white transition-all hover:bg-salon-olive/90 disabled:cursor-not-allowed disabled:bg-salon-gray/20 disabled:text-salon-gray"
             >
               {continueDisabled ? "Elige fecha y hora" : "Continuar"}

@@ -123,6 +123,7 @@ export default function Home() {
 
             <a 
               href={whatsappUrl}
+              data-testid="booking-whatsapp"
               target="_blank"
               rel="noopener noreferrer"
               className="bg-[#25D366] text-white px-6 py-4 rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-[#20bd5a] transition-all transform hover:scale-[1.02] active:scale-[0.98]"
@@ -305,6 +306,7 @@ export default function Home() {
           <button
             disabled={!bookingDate}
             onClick={continueToForm}
+            data-testid="booking-continue"
             className={`mx-auto flex w-full max-w-md items-center justify-between rounded-2xl border-2 px-5 py-3.5 shadow-folk transition-all duration-300 ${
               bookingDate
                 ? 'border-salon-olive bg-salon-olive text-white active:scale-[0.98]'
