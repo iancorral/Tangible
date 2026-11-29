@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireStudio } from "@/lib/tenant";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { CHIHUAHUA_UTC_OFFSET, chihuahuaToUTC, getChihuahuaParts } from "@/lib/timezone";
+import { CHIHUAHUA_UTC_OFFSET } from "@/lib/timezone";
+import { chihuahuaPeriodRange } from "@/lib/periods";
 import {
   MONETARY_BUCKETS,
   RevenueBucket,
@@ -21,32 +22,12 @@ export async function GET(req: Request) {
   const rawOffset = parseInt(searchParams.get("offset") ?? "0", 10);
   const offset = Number.isFinite(rawOffset) ? Math.min(rawOffset, 0) : 0;
 
-  const cp = getChihuahuaParts(new Date());
-
-  let start: Date;
-  let end: Date;
-  let periodLabel: string;
-
-  if (period === "month") {
-    const target = new Date(Date.UTC(cp.year, cp.month - 1 + offset, 1, 12));
-    const ty = target.getUTCFullYear();
-    const tm = target.getUTCMonth() + 1; // 1-12
-    start = chihuahuaToUTC(ty, tm, 1, 0, 0);
-    end = chihuahuaToUTC(ty, tm + 1, 1, 0, 0);
-    periodLabel = format(target, "MMMM yyyy", { locale: es });
-  } else {
-    const daysSinceMonday = (cp.weekday + 6) % 7;
-    const monday = new Date(
-      Date.UTC(cp.year, cp.month - 1, cp.day - daysSinceMonday + offset * 7, 12)
-    );
-    const my = monday.getUTCFullYear();
-    const mm = monday.getUTCMonth() + 1;
-    const md = monday.getUTCDate();
-    start = chihuahuaToUTC(my, mm, md, 0, 0);
-    end = chihuahuaToUTC(my, mm, md + 7, 0, 0);
-    const sunday = new Date(Date.UTC(my, mm - 1, md + 6, 12));
-    periodLabel = `${format(monday, "d MMM", { locale: es })} – ${format(sunday, "d MMM", { locale: es })}`;
-  }
+  const { start, end, anchor } = chihuahuaPeriodRange(period, offset);
+  const sunday = new Date(anchor.getTime() + 6 * 86_400_000);
+  const periodLabel =
+    period === "month"
+      ? format(anchor, "MMMM yyyy", { locale: es })
+      : `${format(anchor, "d MMM", { locale: es })} – ${format(sunday, "d MMM", { locale: es })}`;
 
   const appointments = await prisma.appointment.findMany({
     where: {

@@ -14,5 +14,8 @@ const bin = join(cwd, "node_modules", "vitest", "vitest.mjs");
 const { status } = spawnSync(process.execPath, [bin, ...process.argv.slice(2)], {
   cwd,
   stdio: "inherit",
+  // Las pruebas corren en UTC, como Vercel: si una cuenta depende de la zona
+  // de la máquina, aquí falla aunque la compu esté en hora de Chihuahua.
+  env: { ...process.env, TZ: "UTC" },
 });
 process.exit(status ?? 1);
