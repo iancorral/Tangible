@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStudio } from "@/lib/tenant";
-import { getAppointmentAmount, isFreeAmount } from "@/lib/pricing";
 import { chihuahuaPeriodRange } from "@/lib/periods";
+import { splitAppointment, summarize } from "@/lib/revenue";
 
 export async function GET(req: Request) {
   const ctx = await requireStudio();
@@ -23,13 +23,13 @@ export async function GET(req: Request) {
   const confirmed = appointments.filter((a) => a.status === "CONFIRMED");
   const cancelled = appointments.filter((a) => a.status === "CANCELLED");
 
-  // Free appointments count as appointments but contribute $0 to revenue, so
-  // they are excluded from the average ticket to avoid diluting it.
-  const amounts = confirmed.map(getAppointmentAmount);
-  const revenue = amounts.reduce((acc, amount) => acc + amount, 0);
-  const chargedCount = amounts.filter((amount) => !isFreeAmount(amount)).length;
-  const freeCount = amounts.length - chargedCount;
-  const avgTicket = chargedCount > 0 ? Math.round(revenue / chargedCount) : 0;
+  // Mismas cuentas que Ingresos: cobrado, por cobrar y lo que falta por venir.
+  const money = summarize(confirmed.map((a) => splitAppointment(a, new Date())));
+  // Free appointments count as appointments but contribute $0, so they are
+  // excluded from the average ticket to avoid diluting it. The ticket is the
+  // price of the visit, paid or not.
+  const chargedCount = confirmed.length - money.freeCount;
+  const avgTicket = chargedCount > 0 ? Math.round(money.expectedTotal / chargedCount) : 0;
 
   const serviceCount: Record<string, { name: string; count: number }> = {};
   confirmed.forEach((app) => {
@@ -55,9 +55,12 @@ export async function GET(req: Request) {
     totalConfirmed: confirmed.length,
     // Cancellations are still tracked; they just no longer own a KPI card.
     totalCancelled: cancelled.length,
-    freeCount,
+    freeCount: money.freeCount,
     chargedCount,
-    revenue,
+    collected: money.collectedTotal,
+    due: money.due,
+    dueCount: money.dueCount,
+    upcoming: money.upcoming,
     avgTicket,
     topService,
     avgDuration,

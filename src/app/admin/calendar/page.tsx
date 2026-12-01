@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect, useCallback, useMemo } from "react";
+import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval,
@@ -62,6 +62,19 @@ function CalendarContent() {
       setCurrentMonth(date);
     }
   }, [searchParams]);
+
+  // Deep-link desde Ingresos: ?cobrar=<id> abre el registro de pago de esa cita
+  // en cuanto cargan las citas, una sola vez.
+  const cobrarId = searchParams.get("cobrar");
+  const openedCobrar = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cobrarId || openedCobrar.current === cobrarId) return;
+    const target = appointments.find((a) => a.id === cobrarId);
+    if (!target) return;
+    openedCobrar.current = cobrarId;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abre lo que pide la URL (enlace desde Ingresos)
+    setPaymentModal(target);
+  }, [cobrarId, appointments]);
 
   const fetchAppointments = useCallback(async () => {
     setLoading(true);

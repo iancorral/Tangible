@@ -10,7 +10,10 @@ type Metrics = {
   totalCancelled: number;
   freeCount: number;
   chargedCount: number;
-  revenue: number;
+  collected: number;
+  due: number;
+  dueCount: number;
+  upcoming: number;
   avgTicket: number;
   topService: { name: string; count: number } | null;
   avgDuration: number;
@@ -75,14 +78,20 @@ export default function MetricsDashboard({ layout = "row" }: { layout?: "row" | 
               href={adminPath(`/revenue?period=${period}`)}
               className="bg-white rounded-3xl border-2 border-salon-olive/20 p-4 md:p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-1 group block"
             >
-              <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">Ingresos</p>
+              <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">Cobrado</p>
               <SensitiveAmount
-                value={metrics.revenue}
+                value={metrics.collected}
                 className="block text-2xl md:text-3xl font-black text-salon-olive"
               />
-              <p className="text-[10px] text-salon-olive/60 mt-1 font-bold group-hover:text-salon-olive transition-colors">
-                ver desglose →
-              </p>
+              {metrics.due > 0 ? (
+                <p className="text-[10px] text-salon-mustard-700 mt-1 font-bold">
+                  por cobrar <SensitiveAmount value={metrics.due} /> →
+                </p>
+              ) : (
+                <p className="text-[10px] text-salon-olive/60 mt-1 font-bold group-hover:text-salon-olive transition-colors">
+                  ver desglose →
+                </p>
+              )}
             </a>
 
             <div className="bg-white rounded-3xl border-2 border-salon-brown/20 p-4 md:p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-1">

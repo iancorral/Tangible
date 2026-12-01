@@ -1,19 +1,21 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import MuralDecorations from "@/components/layout/MuralDecorations";
 import FreeTag from "@/components/admin/FreeTag";
 import { PrivacyToggle, SensitiveAmount } from "@/components/privacy";
-import { MONETARY_BUCKETS, REVENUE_BUCKETS, RevenueBucket } from "@/lib/pricing";
+import { useAdminHref } from "@/components/admin/StudioContext";
+import { COLLECTED_METHODS, type CollectedMethod, type MoneySplit, type MoneySummary } from "@/lib/revenue";
 
-type Entry = {
+type Entry = MoneySplit & {
   id: string;
   date: string;
   dateLabel: string;
-  bucket: RevenueBucket;
-  paymentStatus: string;
-  amount: number;
+  time: string;
+  clientName: string;
+  services: string[];
 };
 
 type RevenueData = {
@@ -21,28 +23,20 @@ type RevenueData = {
   offset: number;
   periodLabel: string;
   entries: Entry[];
-  summary: Record<RevenueBucket, number>;
-  grandTotal: number;
+  summary: MoneySummary;
   completedCount: number;
-  freeCount: number;
 };
 
-const BUCKET_CONFIG: Record<RevenueBucket, { label: string; color: string; border: string; text: string }> = {
-  CASH:     { label: "Efectivo",       color: "bg-emerald-50",          border: "border-emerald-200",        text: "text-emerald-700"    },
-  TRANSFER: { label: "Transferencia",  color: "bg-blue-50",             border: "border-blue-200",           text: "text-blue-700"       },
-  CARD:     { label: "Tarjeta",        color: "bg-violet-50",           border: "border-violet-200",         text: "text-violet-700"     },
-  PENDING:  { label: "Sin registrar",  color: "bg-salon-mustard-50",            border: "border-salon-mustard-200",          text: "text-salon-mustard-700"      },
-  FREE:     { label: "Gratis",         color: "bg-salon-lavender/10",   border: "border-salon-lavender/30",  text: "text-salon-lavender" },
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  PAID:    "Pagado",
-  PARTIAL: "Parcial",
-  PENDING: "Pendiente",
+const METHOD_CONFIG: Record<CollectedMethod, { label: string; color: string; border: string; text: string }> = {
+  CASH:        { label: "Efectivo",      color: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700" },
+  TRANSFER:    { label: "Transferencia", color: "bg-blue-50",    border: "border-blue-200",    text: "text-blue-700"    },
+  CARD:        { label: "Tarjeta",       color: "bg-violet-50",  border: "border-violet-200",  text: "text-violet-700"  },
+  UNSPECIFIED: { label: "Sin método",    color: "bg-gray-50",    border: "border-gray-200",    text: "text-gray-600"    },
 };
 
 function RevenueContent() {
   const searchParams = useSearchParams();
+  const adminPath = useAdminHref();
   const initialPeriod = (searchParams.get("period") ?? "week") as "week" | "month";
 
   const [period, setPeriod] = useState<"week" | "month">(initialPeriod);
@@ -72,12 +66,21 @@ function RevenueContent() {
     };
   }, [period, offset]);
 
-  const groups = REVENUE_BUCKETS.map((bucket) => ({
-    bucket,
-    ...BUCKET_CONFIG[bucket],
-    entries: data?.entries.filter((e) => e.bucket === bucket) ?? [],
-    total: data?.summary[bucket] ?? 0,
-  }));
+  const entries = data?.entries ?? [];
+  const summary = data?.summary;
+  const completedCount = data?.completedCount ?? 0;
+  const due = entries.filter((e) => e.state === "DUE");
+  const upcoming = entries.filter((e) => e.state === "UPCOMING");
+  const free = entries.filter((e) => e.state === "FREE");
+  const byMethod = COLLECTED_METHODS.map((method) => ({
+    method,
+    ...METHOD_CONFIG[method],
+    entries: entries.filter((e) => e.method === method),
+    total: summary?.collected[method] ?? 0,
+  })).filter((g) => g.entries.length > 0);
+
+  // Abre la cita en su día con el registro de pago listo.
+  const appointmentHref = (e: Entry) => adminPath(`/calendar?date=${e.date}&cobrar=${e.id}`);
 
   return (
     <main className="min-h-[100dvh] p-4 md:p-10 bg-salon-bg relative">
@@ -91,7 +94,7 @@ function RevenueContent() {
           <div className="flex items-center gap-3 opacity-70">
             <div className="h-[2px] w-8 bg-salon-terracotta" />
             <p className="text-xs text-salon-terracotta font-bold tracking-widest uppercase">
-              Desglose por método de pago
+              Cobrado y por cobrar
             </p>
           </div>
         </header>
@@ -153,112 +156,177 @@ function RevenueContent() {
           </button>
         </div>
 
-        {loading ? (
+        {loading || !summary ? (
           <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
               <div key={i} className="bg-white rounded-2xl border-2 border-salon-olive/10 p-5 animate-pulse h-36" />
             ))}
           </div>
+        ) : entries.length === 0 ? (
+          <div className="text-center py-16 text-salon-gray text-xs uppercase tracking-widest">
+            Sin citas en este período
+          </div>
         ) : (
           <>
-            {/* Appointments actually held in the period: free ones included,
-                cancelled ones excluded. Counts are not sensitive, so they stay
-                visible while privacy mode is on. */}
-            <div className="mb-4 bg-white rounded-2xl border-2 border-salon-olive/20 shadow-sm px-5 py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-widest text-salon-gray">
-                  Citas completadas
-                </p>
-                <p className="text-[10px] text-salon-gray font-medium mt-0.5">
-                  Sin contar canceladas
-                  {(data?.freeCount ?? 0) > 0 && ` · ${data?.freeCount} gratis`}
+            {/* Lo que ya entró, separado de lo que falta. */}
+            <section className="mb-4 bg-white rounded-2xl border-2 border-salon-olive/30 shadow-sm px-5 py-4" data-testid="revenue-collected">
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-salon-gray">Cobrado</p>
+                  <p className="text-[10px] text-salon-gray font-medium mt-0.5">Dinero que ya recibiste</p>
+                </div>
+                <SensitiveAmount value={summary.collectedTotal} className="text-3xl font-black text-salon-olive" />
+              </div>
+              <div className="flex gap-x-4 gap-y-1 mt-3 flex-wrap">
+                {COLLECTED_METHODS.map((method) =>
+                  summary.collected[method] > 0 ? (
+                    <span key={method} className={`text-[11px] font-bold ${METHOD_CONFIG[method].text}`}>
+                      {METHOD_CONFIG[method].label}: <SensitiveAmount value={summary.collected[method]} />
+                    </span>
+                  ) : null
+                )}
+              </div>
+            </section>
+
+            <div className="mb-6 grid grid-cols-2 gap-3">
+              <div className="bg-white rounded-2xl border-2 border-salon-mustard-200 px-4 py-3">
+                <p className="text-[10px] font-black uppercase tracking-widest text-salon-mustard-700">Por cobrar</p>
+                <SensitiveAmount value={summary.due} className="block text-xl font-black text-salon-mustard-700 mt-1" />
+                <p className="text-[10px] text-salon-gray font-medium">
+                  {summary.dueCount} cita{summary.dueCount !== 1 ? "s" : ""} ya pasada{summary.dueCount !== 1 ? "s" : ""}
                 </p>
               </div>
-              <p className="text-2xl font-black text-salon-brown shrink-0 tabular-nums">
-                {data?.completedCount ?? 0}
-              </p>
+              <div className="bg-white rounded-2xl border-2 border-salon-olive/15 px-4 py-3">
+                <p className="text-[10px] font-black uppercase tracking-widest text-salon-gray">Por venir</p>
+                <SensitiveAmount value={summary.upcoming} className="block text-xl font-black text-salon-brown mt-1" />
+                <p className="text-[10px] text-salon-gray font-medium">
+                  {summary.upcomingCount} cita{summary.upcomingCount !== 1 ? "s" : ""} agendada{summary.upcomingCount !== 1 ? "s" : ""}
+                </p>
+              </div>
             </div>
 
-            {/* Formas de pago lado a lado en escritorio. */}
-            <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-              {groups.map(({ bucket, label, color, border, text, entries, total }) => {
-                if (entries.length === 0) return null;
-                const isFree = bucket === "FREE";
-                return (
-                  <section key={bucket} className={`rounded-2xl border-2 ${border} ${color} overflow-hidden`}>
-                    {/* Group header — a free group has no total worth showing,
-                        so it reports how many appointments it holds instead. */}
-                    <div className={`flex items-center justify-between px-5 py-3 border-b ${border}`}>
-                      <span className={`text-xs font-black uppercase tracking-widest ${text}`}>{label}</span>
-                      {isFree ? (
-                        <span className={`text-xs font-black uppercase tracking-widest ${text}`}>
-                          {entries.length} cita{entries.length !== 1 ? "s" : ""}
-                        </span>
-                      ) : (
-                        <SensitiveAmount value={total} className={`text-base font-black ${text}`} />
-                      )}
-                    </div>
-
-                    {/* Entries */}
-                    <div className="divide-y divide-white/60">
-                      {entries.map((entry) => (
-                        <div key={entry.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="text-sm font-bold text-salon-brown capitalize truncate">{entry.dateLabel}</span>
-                            {/* A payment status is meaningless with nothing to collect. */}
-                            {!isFree && (
-                              <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
-                                entry.paymentStatus === "PAID"
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : entry.paymentStatus === "PARTIAL"
-                                  ? "bg-salon-mustard-100 text-salon-mustard-700"
-                                  : "bg-gray-100 text-gray-500"
-                              }`}>
-                                {STATUS_LABEL[entry.paymentStatus] ?? entry.paymentStatus}
-                              </span>
-                            )}
-                          </div>
-                          {isFree ? (
-                            <FreeTag className="shrink-0" />
-                          ) : (
-                            <SensitiveAmount value={entry.amount} className="text-sm font-black text-salon-brown shrink-0" />
+            {due.length > 0 && (
+              <section className="mb-6 rounded-2xl border-2 border-salon-mustard-200 bg-salon-mustard-50 overflow-hidden" data-testid="revenue-due">
+                <div className="px-5 py-3 border-b border-salon-mustard-200">
+                  <p className="text-xs font-black uppercase tracking-widest text-salon-mustard-700">Falta registrar el pago</p>
+                  <p className="text-[10px] text-salon-gray font-medium mt-0.5">Toca una cita para abrirla y registrar cómo te pagaron</p>
+                </div>
+                <ul className="divide-y divide-white/70">
+                  {due.map((e) => (
+                    <li key={e.id}>
+                      <Link
+                        href={appointmentHref(e)}
+                        className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-white/60 active:bg-white transition-colors"
+                        data-testid="revenue-due-entry"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-salon-brown truncate">{e.clientName}</p>
+                          <p className="text-[11px] text-salon-gray font-medium capitalize truncate">
+                            {e.dateLabel} · {e.time}
+                            {e.services.length > 0 && <span className="normal-case"> · {e.services.join(", ")}</span>}
+                          </p>
+                          {e.collected > 0 && (
+                            <p className="text-[10px] text-blue-700 font-bold mt-0.5">
+                              Anticipo recibido: <SensitiveAmount value={e.collected} />
+                            </p>
                           )}
                         </div>
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
+                        <span className="flex items-center gap-2 shrink-0">
+                          <SensitiveAmount value={e.outstanding} className="text-sm font-black text-salon-mustard-700" />
+                          <span aria-hidden className="text-salon-mustard-700">›</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-              {data?.entries.length === 0 && (
-                <div className="text-center py-16 text-salon-gray text-xs uppercase tracking-widest">
-                  Sin citas en este período
-                </div>
-              )}
+            {/* Cobrado por forma de pago, lado a lado en escritorio. */}
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              {byMethod.map(({ method, label, color, border, text, entries: list, total }) => (
+                <section key={method} className={`rounded-2xl border-2 ${border} ${color} overflow-hidden`}>
+                  <div className={`flex items-center justify-between px-5 py-3 border-b ${border}`}>
+                    <span className={`text-xs font-black uppercase tracking-widest ${text}`}>{label}</span>
+                    <SensitiveAmount value={total} className={`text-base font-black ${text}`} />
+                  </div>
+                  <ul className="divide-y divide-white/60">
+                    {list.map((e) => (
+                      <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-salon-brown capitalize truncate">{e.dateLabel} · {e.time}</p>
+                          <p className="text-[11px] text-salon-gray font-medium truncate">{e.clientName}</p>
+                        </div>
+                        <span className="flex items-center gap-2 shrink-0">
+                          {e.outstanding > 0 && (
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Anticipo</span>
+                          )}
+                          <SensitiveAmount value={e.collected} className="text-sm font-black text-salon-brown" />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
 
-            {/* Grand total */}
-            {(data?.grandTotal ?? 0) > 0 && (
-              <div className="mt-6 bg-white rounded-2xl border-2 border-salon-olive/30 shadow-sm px-5 py-4 flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-salon-gray">Total general</p>
-                  <div className="flex gap-3 mt-1 flex-wrap">
-                    {MONETARY_BUCKETS.map((bucket) =>
-                      (data?.summary[bucket] ?? 0) > 0 ? (
-                        <span key={bucket} className={`text-[10px] font-bold ${BUCKET_CONFIG[bucket].text}`}>
-                          {BUCKET_CONFIG[bucket].label}:{" "}
-                          <SensitiveAmount value={data?.summary[bucket] ?? 0} />
-                        </span>
-                      ) : null
-                    )}
-                  </div>
+            {upcoming.length > 0 && (
+              <section className="mt-6 rounded-2xl border-2 border-salon-olive/15 bg-white overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3 border-b border-salon-olive/15">
+                  <span className="text-xs font-black uppercase tracking-widest text-salon-gray">Por venir</span>
+                  <SensitiveAmount value={summary.upcoming} className="text-base font-black text-salon-brown" />
                 </div>
-                <SensitiveAmount
-                  value={data?.grandTotal ?? 0}
-                  className="text-3xl font-black text-salon-olive"
-                />
-              </div>
+                <ul className="divide-y divide-salon-olive/10">
+                  {upcoming.map((e) => (
+                    <li key={e.id}>
+                      <Link href={appointmentHref(e)} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-salon-olive/5 transition-colors">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-salon-brown capitalize truncate">{e.dateLabel} · {e.time}</p>
+                          <p className="text-[11px] text-salon-gray font-medium truncate">{e.clientName}</p>
+                        </div>
+                        <SensitiveAmount value={e.outstanding} className="text-sm font-black text-salon-gray shrink-0" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
+
+            {free.length > 0 && (
+              <section className="mt-6 rounded-2xl border-2 border-salon-lavender/30 bg-salon-lavender/10 overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3 border-b border-salon-lavender/30">
+                  <span className="text-xs font-black uppercase tracking-widest text-salon-lavender">Gratis</span>
+                  <span className="text-xs font-black uppercase tracking-widest text-salon-lavender">
+                    {free.length} cita{free.length !== 1 ? "s" : ""}
+                  </span>
+                </div>
+                <ul className="divide-y divide-white/60">
+                  {free.map((e) => (
+                    <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-salon-brown capitalize truncate">{e.dateLabel} · {e.time}</p>
+                        <p className="text-[11px] text-salon-gray font-medium truncate">{e.clientName}</p>
+                      </div>
+                      <FreeTag className="shrink-0" />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Lo que valen todas las citas del periodo. Counts are not
+                sensitive, so they stay visible while privacy mode is on. */}
+            <div className="mt-6 bg-white rounded-2xl border-2 border-salon-olive/20 shadow-sm px-5 py-4 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-widest text-salon-gray">Total del periodo</p>
+                <p className="text-[10px] text-salon-gray font-medium mt-0.5">
+                  {completedCount} cita{completedCount !== 1 ? "s" : ""}, sin contar canceladas
+                  {summary.freeCount > 0 && ` · ${summary.freeCount} gratis`}
+                  {" · cobrado + por cobrar + por venir"}
+                </p>
+              </div>
+              <SensitiveAmount value={summary.expectedTotal} className="text-xl font-black text-salon-brown shrink-0" />
+            </div>
           </>
         )}
       </div>

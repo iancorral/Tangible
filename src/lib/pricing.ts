@@ -1,17 +1,9 @@
 /**
- * Single source of truth for how much an appointment is worth and where it
- * belongs in the revenue breakdown. Kept free of React so both the API routes
- * and the admin client components derive the same numbers.
+ * Single source of truth for how much an appointment is worth. Kept free of
+ * React so both the API routes and the admin client components derive the same
+ * numbers. How that amount splits into collected and owed money lives in
+ * `revenue.ts`.
  */
-
-/** Buckets an appointment can fall into on the revenue breakdown. */
-export type RevenueBucket = "CASH" | "TRANSFER" | "CARD" | "PENDING" | "FREE";
-
-/** Buckets that carry money. FREE is tracked apart and never sums into revenue. */
-export const MONETARY_BUCKETS = ["CASH", "TRANSFER", "CARD", "PENDING"] as const;
-
-/** Display order of the breakdown sections: money first, courtesy last. */
-export const REVENUE_BUCKETS: readonly RevenueBucket[] = [...MONETARY_BUCKETS, "FREE"];
 
 type PricedAppointment = {
   finalPrice?: number | null;
@@ -35,17 +27,4 @@ export function getAppointmentAmount(appointment: PricedAppointment): number {
  */
 export function isFreeAmount(amount: number): boolean {
   return amount <= 0;
-}
-
-/** Bucket an appointment belongs to, given its amount and recorded method. */
-export function getRevenueBucket(
-  amount: number,
-  paymentMethod?: string | null
-): RevenueBucket {
-  if (isFreeAmount(amount)) return "FREE";
-
-  const method = paymentMethod ?? "";
-  return MONETARY_BUCKETS.includes(method as (typeof MONETARY_BUCKETS)[number])
-    ? (method as RevenueBucket)
-    : "PENDING";
 }

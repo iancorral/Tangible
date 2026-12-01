@@ -18,9 +18,9 @@ import { GET as revenue } from "../revenue/route";
 const STUDIO_ID = "6a00000000000000000000aa";
 const STUDIO = { id: STUDIO_ID, slug: "tangible", name: "Tangible", shortName: "Tangible", logoPath: null, features: { rewards: true, publicBooking: true } };
 
-type Appt = { id: string; date: Date; status: string; finalPrice: number | null; paymentMethod: string | null; paymentStatus: string; services: { id: string; name: string; price: number; duration: number }[] };
+type Appt = { id: string; clientName: string; date: Date; status: string; finalPrice: number | null; paymentMethod: string | null; paymentStatus: string; services: { id: string; name: string; price: number; duration: number }[] };
 const svc = { id: "s1", name: "Baño de polygel o acrílico", price: 500, duration: 60 };
-const appt = (id: string, date: Date, extra: Partial<Appt> = {}): Appt => ({ id, date, status: "CONFIRMED", finalPrice: null, paymentMethod: null, paymentStatus: "PENDING", services: [svc], ...extra });
+const appt = (id: string, date: Date, extra: Partial<Appt> = {}): Appt => ({ id, clientName: `Clienta ${id}`, date, status: "CONFIRMED", finalPrice: null, paymentMethod: null, paymentStatus: "PENDING", services: [svc], ...extra });
 
 // Noviembre 2026 en Chihuahua, con citas en las orillas del mes
 const FIXTURE: Appt[] = [
@@ -60,8 +60,13 @@ describe("Inicio e Ingresos cuentan el mismo periodo", () => {
   it("el mes da el mismo total en las dos pantallas e incluye la cita del 30 a las 6 pm", async () => {
     const m = await get(metrics, "http://test/api/admin/metrics?period=month");
     const r = await get(revenue, "http://test/api/admin/revenue?period=month");
-    expect(m.revenue).toBe(1500);
-    expect(r.grandTotal).toBe(1500);
+    // Dos cobradas ($1000) y la del 30 a las 6 pm, que aún no pasa ($500)
+    expect(r.summary.expectedTotal).toBe(1500);
+    expect(m.collected).toBe(1000);
+    expect(r.summary.collectedTotal).toBe(1000);
+    expect(m.upcoming).toBe(500);
+    expect(r.summary.upcoming).toBe(500);
+    expect(m.due).toBe(r.summary.due);
     expect(m.totalConfirmed).toBe(3);
     expect(m.totalCancelled).toBe(1);
   });
@@ -69,7 +74,17 @@ describe("Inicio e Ingresos cuentan el mismo periodo", () => {
   it("la semana también coincide", async () => {
     const m = await get(metrics, "http://test/api/admin/metrics?period=week");
     const r = await get(revenue, "http://test/api/admin/revenue?period=week");
-    expect(m.revenue).toBe(r.grandTotal);
+    expect(m.collected).toBe(r.summary.collectedTotal);
+    expect(m.due).toBe(r.summary.due);
+    expect(m.upcoming).toBe(r.summary.upcoming);
+  });
+
+  it("una cita que ya pasó sin pago queda por cobrar, con nombre y hora para encontrarla", async () => {
+    vi.setSystemTime(chihuahuaToUTC(2026, 12, 1, 8, 0));
+    const r = await get(revenue, "http://test/api/admin/revenue?period=month&offset=-1");
+    expect(r.summary.due).toBe(500);
+    const due = r.entries.find((e: { state: string }) => e.state === "DUE");
+    expect(due).toMatchObject({ id: "a4", date: "2026-11-30", time: "18:00", clientName: "Clienta a4", outstanding: 500 });
   });
 
   it("piden a la base exactamente el mismo rango", async () => {
