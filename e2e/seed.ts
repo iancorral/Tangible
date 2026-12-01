@@ -133,6 +133,8 @@ async function main() {
     { customer: 2, day: -9, hour: 12, services: ["Maquillaje social", "Peinado recogido"], payment: "PAID", method: "CASH" },
     { customer: 3, day: -3, hour: 10, services: ["Manicura o pedicura rusa"], payment: "PAID", method: "CASH" },
     { customer: 4, day: -2, hour: 15, services: ["Gel semipermanente (shellac)"], status: "CANCELLED" },
+    // Ayer, sin pago registrado: siempre aparece "por cobrar" en Ingresos.
+    { customer: 4, day: -1, hour: 13, services: ["Uñas Softgel"] },
     // Hoy: una pagada, una con anticipo, una pendiente, una de mostrador sin teléfono.
     { customer: 2, day: 0, hour: 10, services: ["Gel semipermanente (shellac)"], payment: "PAID", method: "CARD" },
     { customer: 0, day: 0, hour: 12, services: ["Retoque acrílico o polygel"], payment: "PARTIAL", method: "TRANSFER", deposit: 200, notes: "Quiere el mismo diseño de la vez pasada" },
