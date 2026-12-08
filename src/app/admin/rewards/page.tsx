@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import MuralDecorations from "@/components/layout/MuralDecorations";
 import { REWARD_TYPES, type RewardType } from "@/lib/rewards";
 import { useAdminHref } from "@/components/admin/StudioContext";
 import ActivateCardDialog from "@/components/admin/ActivateCardDialog";
@@ -187,27 +186,23 @@ export default function RewardsPage() {
   const ready = customers.filter((c) => c.ready);
 
   return (
-    <main className="min-h-[100dvh] p-6 md:p-10 relative bg-salon-bg">
-      <MuralDecorations />
+    <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
 
       <div className="max-w-3xl mx-auto relative z-10">
         <header className="mb-8">
-          <h1 className="font-title text-2xl sm:text-3xl font-black text-salon-brown uppercase tracking-[0.15em] mb-1">
-            Recompensas
+          <h1 className="ui-ptitle mt-1.5">
+            premios
           </h1>
-          <div className="flex items-center gap-3 opacity-70">
-            <div className="h-[2px] w-8 bg-salon-terracotta"></div>
-            <p className="text-xs text-salon-terracotta font-bold tracking-widest uppercase">
+          <p className="ui-eyebrow">
               Programa de lealtad
             </p>
-          </div>
         </header>
 
         {status && (
           <p
             role="status"
             aria-live="polite"
-            className={`mb-5 rounded-2xl border-2 px-4 py-3 text-xs font-bold ${
+            className={`mb-5 rounded-2xl border-[1.5px] px-4 py-3 text-[13px] font-medium ${
               status.kind === "error"
                 ? "border-salon-terracotta/40 bg-salon-terracotta/5 text-salon-terracotta"
                 : "border-salon-olive/40 bg-salon-olive/5 text-salon-olive"
@@ -219,27 +214,27 @@ export default function RewardsPage() {
 
         {/* RESUMEN */}
         <div className="grid grid-cols-3 gap-3 mb-6">
-          <div className="bg-white rounded-3xl border-2 border-salon-olive/20 p-4 shadow-sm">
-            <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">
+          <div className="ui-ticket p-4">
+            <p className="ui-eyebrow mb-1">
               Con sellos
             </p>
-            <p className="text-2xl font-black text-salon-olive tabular-nums">
+            <p className="text-2xl font-semibold text-salon-olive tabular-nums">
               {totals?.withStamps ?? 0}
             </p>
           </div>
-          <div className="bg-white rounded-3xl border-2 border-salon-brown/20 p-4 shadow-sm">
-            <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">
+          <div className="ui-ticket p-4">
+            <p className="ui-eyebrow mb-1">
               Sellos vivos
             </p>
-            <p className="text-2xl font-black text-salon-brown tabular-nums">
+            <p className="text-2xl font-semibold text-salon-brown tabular-nums">
               {totals?.totalStamps ?? 0}
             </p>
           </div>
-          <div className="bg-white rounded-3xl border-2 border-salon-terracotta/30 p-4 shadow-sm">
-            <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">
+          <div className="ui-ticket p-4">
+            <p className="ui-eyebrow mb-1">
               Por canjear
             </p>
-            <p className="text-2xl font-black text-salon-terracotta tabular-nums">
+            <p className="text-2xl font-semibold text-salon-terracotta tabular-nums">
               {totals?.readyToRedeem ?? 0}
             </p>
           </div>
@@ -247,28 +242,28 @@ export default function RewardsPage() {
 
         {/* LISTAS PARA CANJEAR */}
         {ready.length > 0 && (
-          <section className="bg-salon-blush/20 border-2 border-salon-terracotta/40 rounded-3xl p-5 mb-6">
-            <h2 className="text-xs font-black text-salon-terracotta uppercase tracking-widest mb-3">
+          <section className="bg-salon-blush/20 border-[1.5px] border-salon-terracotta/40 rounded-[22px] p-5 mb-6">
+            <h2 className="text-[13px] font-semibold text-salon-terracotta lowercase mb-3">
               Listas para canjear ({ready.length})
             </h2>
             <ul className="space-y-2">
               {ready.map((customer) => (
                 <li
                   key={customer.id}
-                  className="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border-2 border-salon-terracotta/25"
+                  className="ui-ticket flex items-center gap-3 px-4 py-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="font-black text-salon-brown text-sm truncate">
+                    <p className="font-semibold text-salon-brown text-sm truncate">
                       {customer.name}
                     </p>
-                    <p className="text-[10px] text-salon-gray font-bold tabular-nums">
+                    <p className="text-xs text-salon-gray font-medium tabular-nums">
                       {customer.stamps} / {program?.stampsRequired ?? 5} sellos
                     </p>
                   </div>
                   <button
                     onClick={() => redeem(customer)}
                     disabled={busyId === customer.id || !program?.isActive}
-                    className="shrink-0 px-4 py-2.5 bg-salon-brown text-salon-blush rounded-xl text-[10px] font-black uppercase tracking-widest transition-transform hover:scale-[1.03] active:scale-[0.97] disabled:opacity-50 disabled:hover:scale-100"
+                    className="ui-btn ui-btn-small shrink-0 disabled:opacity-50 disabled:hover:scale-100"
                   >
                     Canjear
                   </button>
@@ -276,7 +271,7 @@ export default function RewardsPage() {
               ))}
             </ul>
             {!program?.isActive && (
-              <p className="text-[10px] text-salon-gray font-bold mt-3">
+              <p className="text-xs text-salon-gray font-medium mt-3">
                 Activa el programa para poder canjear.
               </p>
             )}
@@ -284,13 +279,13 @@ export default function RewardsPage() {
         )}
 
         {/* PROGRAMA */}
-        <section className="bg-white rounded-2xl border-2 border-salon-olive/20 shadow-sm p-5 mb-8">
+        <section className="ui-ticket p-5 mb-8">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h2 className="text-xs font-black text-salon-olive uppercase tracking-widest">
+            <h2 className="text-[13px] font-semibold text-salon-olive lowercase">
               Programa
             </h2>
             <span
-              className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${
+              className={`text-xs font-semibold lowercase px-2.5 py-1 rounded-full ${
                 program?.isActive
                   ? "bg-salon-olive/10 text-salon-olive"
                   : "bg-salon-gray/10 text-salon-gray"
@@ -302,10 +297,10 @@ export default function RewardsPage() {
 
           {!editing ? (
             <>
-              <p className="text-sm font-black text-salon-brown leading-snug mb-1">
+              <p className="text-sm font-semibold text-salon-brown leading-snug mb-1">
                 {program?.stampsRequired ?? 5} sellos = {program?.rewardLabel ?? "—"}
               </p>
-              <p className="text-[11px] text-salon-gray mb-4">
+              <p className="text-[13px] text-salon-gray mb-4">
                 {program?.maxRewardValue != null
                   ? `Tope de $${program.maxRewardValue} · `
                   : ""}
@@ -316,7 +311,7 @@ export default function RewardsPage() {
                   if (program) setDraft({ ...program });
                   setEditing(true);
                 }}
-                className="w-full py-3 border-2 border-salon-olive/30 rounded-xl text-[10px] font-black uppercase tracking-widest text-salon-olive hover:bg-salon-olive/5 transition-all"
+                className="ui-btn ui-btn-soft ui-btn-small ui-btn-block"
               >
                 Editar programa
               </button>
@@ -331,7 +326,7 @@ export default function RewardsPage() {
                     onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })}
                     className="w-4 h-4 accent-salon-olive"
                   />
-                  <span className="text-xs font-bold text-salon-brown">
+                  <span className="text-[13px] font-medium text-salon-brown">
                     Programa activo
                   </span>
                 </label>
@@ -339,7 +334,7 @@ export default function RewardsPage() {
                 <div>
                   <label
                     htmlFor="stamps-required"
-                    className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                    className="ui-label"
                   >
                     Sellos para la recompensa
                   </label>
@@ -352,14 +347,14 @@ export default function RewardsPage() {
                     onChange={(e) =>
                       setDraft({ ...draft, stampsRequired: Number(e.target.value) })
                     }
-                    className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm font-bold text-salon-brown tabular-nums focus:outline-none focus:border-salon-olive/60"
+                    className="ui-input tabular-nums"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="reward-type"
-                    className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                    className="ui-label"
                   >
                     Tipo de recompensa
                   </label>
@@ -367,7 +362,7 @@ export default function RewardsPage() {
                     id="reward-type"
                     value={draft.rewardType}
                     onChange={(e) => setDraft({ ...draft, rewardType: e.target.value })}
-                    className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm font-bold text-salon-brown focus:outline-none focus:border-salon-olive/60"
+                    className="ui-input"
                   >
                     {REWARD_TYPES.map((type) => (
                       <option key={type} value={type}>
@@ -381,7 +376,7 @@ export default function RewardsPage() {
                   <div>
                     <label
                       htmlFor="reward-value"
-                      className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                      className="ui-label"
                     >
                       {draft.rewardType === "PERCENT_DISCOUNT"
                         ? "Porcentaje"
@@ -395,7 +390,7 @@ export default function RewardsPage() {
                       onChange={(e) =>
                         setDraft({ ...draft, rewardValue: Number(e.target.value) })
                       }
-                      className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm font-bold text-salon-brown tabular-nums focus:outline-none focus:border-salon-olive/60"
+                      className="ui-input tabular-nums"
                     />
                   </div>
                 )}
@@ -403,7 +398,7 @@ export default function RewardsPage() {
                 <div>
                   <label
                     htmlFor="reward-cap"
-                    className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                    className="ui-label"
                   >
                     Tope en pesos (vacío = sin tope)
                   </label>
@@ -418,9 +413,9 @@ export default function RewardsPage() {
                         maxRewardValue: e.target.value === "" ? null : Number(e.target.value),
                       })
                     }
-                    className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm font-bold text-salon-brown tabular-nums focus:outline-none focus:border-salon-olive/60"
+                    className="ui-input tabular-nums"
                   />
-                  <p className="text-[10px] text-salon-gray mt-1.5 leading-relaxed">
+                  <p className="text-xs text-salon-gray mt-1.5 leading-relaxed">
                     Sin tope, un 50% sobre un maquillaje de novia cuesta mucho más de lo
                     que dejaron las cinco visitas que lo ganaron.
                   </p>
@@ -429,7 +424,7 @@ export default function RewardsPage() {
                 <div>
                   <label
                     htmlFor="reward-label"
-                    className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                    className="ui-label"
                   >
                     Cómo lo lee la clienta
                   </label>
@@ -439,21 +434,21 @@ export default function RewardsPage() {
                     maxLength={80}
                     value={draft.rewardLabel}
                     onChange={(e) => setDraft({ ...draft, rewardLabel: e.target.value })}
-                    className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm font-bold text-salon-brown focus:outline-none focus:border-salon-olive/60"
+                    className="ui-input"
                   />
                 </div>
 
                 <div className="flex items-center gap-3 pt-1">
                   <button
                     type="submit"
-                    className="px-6 py-3 bg-salon-brown text-salon-blush rounded-xl text-[10px] font-black uppercase tracking-widest transition-transform hover:scale-[1.03] active:scale-[0.97]"
+                    className="ui-btn ui-btn-small"
                   >
                     Guardar
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditing(false)}
-                    className="text-[10px] font-black uppercase tracking-widest text-salon-gray hover:text-salon-brown"
+                    className="text-xs font-semibold lowercase text-salon-gray hover:text-salon-brown"
                   >
                     Cancelar
                   </button>
@@ -464,7 +459,7 @@ export default function RewardsPage() {
         </section>
 
         {/* PROGRESO */}
-        <h2 className="text-xs font-black text-salon-olive uppercase tracking-widest mb-3">
+        <h2 className="text-[13px] font-semibold text-salon-olive lowercase mb-3">
           Progreso de clientas
         </h2>
 
@@ -478,7 +473,7 @@ export default function RewardsPage() {
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Buscar clienta..."
-            className="w-full bg-white border-2 border-salon-olive/20 rounded-2xl px-4 py-3.5 text-sm text-salon-brown font-bold placeholder:text-salon-gray/60 placeholder:font-normal focus:outline-none focus:border-salon-olive/60 transition-colors shadow-sm"
+            className="ui-input"
           />
         </div>
 
@@ -487,13 +482,13 @@ export default function RewardsPage() {
             {[...Array(5)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white rounded-2xl border-2 border-salon-olive/10 h-[68px] animate-pulse"
+                className="ui-ticket h-[68px] animate-pulse"
               />
             ))}
           </div>
         ) : customers.length === 0 ? (
-          <div className="text-center py-16 border-2 border-dashed border-salon-gray/20 rounded-3xl">
-            <p className="text-salon-gray font-bold text-sm uppercase">
+          <div className="ui-empty">
+            <p className="text-salon-gray font-medium text-sm lowercase">
               {term.trim() ? "Sin resultados" : "Aún no hay clientas"}
             </p>
           </div>
@@ -502,7 +497,7 @@ export default function RewardsPage() {
             {customers.map((customer) => (
               <li
                 key={customer.id}
-                className={`flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border-2 ${
+                className={`flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border-[1.5px] ${
                   customer.ready ? "border-salon-terracotta/30" : "border-salon-olive/15"
                 }`}
               >
@@ -510,7 +505,7 @@ export default function RewardsPage() {
                   href={adminPath(`/customers/${customer.id}`)}
                   className="min-w-0 flex-1 group"
                 >
-                  <p className="font-black text-salon-brown text-sm truncate group-hover:text-salon-olive transition-colors">
+                  <p className="font-semibold text-salon-brown text-sm truncate group-hover:text-salon-olive transition-colors">
                     {customer.name}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
@@ -518,15 +513,15 @@ export default function RewardsPage() {
                       filled={Math.min(customer.stamps, program?.stampsRequired ?? 5)}
                       total={program?.stampsRequired ?? 5}
                     />
-                    <span className="text-[10px] text-salon-gray font-bold tabular-nums">
+                    <span className="text-xs text-salon-gray font-medium tabular-nums">
                       {customer.stamps}
                     </span>
-                    <span className="text-[10px] text-salon-gray/60">·</span>
-                    <span className="text-[10px] text-salon-gray/70 tabular-nums whitespace-nowrap">
+                    <span className="text-xs text-salon-gray/60">·</span>
+                    <span className="text-xs text-salon-gray/70 tabular-nums whitespace-nowrap">
                       {customer.maskedPhone}
                     </span>
                     {customer.enrolled && (
-                      <span className="hidden sm:inline text-[10px] font-bold text-salon-olive">
+                      <span className="hidden sm:inline text-xs font-medium text-salon-olive">
                         · Tarjeta activa
                       </span>
                     )}
@@ -540,7 +535,7 @@ export default function RewardsPage() {
                       onClick={() => setActivating(customer)}
                       aria-label={`Activar la tarjeta digital de ${customer.name}`}
                       title="Activar su tarjeta digital"
-                      className="h-9 min-w-9 px-2 sm:px-3 flex items-center justify-center gap-1.5 rounded-xl bg-salon-blush/50 text-salon-brown text-[10px] font-black uppercase tracking-widest transition-colors hover:bg-salon-blush"
+                      className="h-9 min-w-9 px-2 sm:px-3 flex items-center justify-center gap-1.5 rounded-xl bg-salon-blush/50 text-salon-brown text-xs font-semibold lowercase transition-colors hover:bg-salon-blush"
                     >
                       <svg className="w-4 h-4 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -555,7 +550,7 @@ export default function RewardsPage() {
                     onClick={() => adjust(customer.id, "REMOVE")}
                     disabled={busyId === customer.id || customer.stamps === 0}
                     aria-label={`Quitar un sello a ${customer.name}`}
-                    className="w-9 h-9 rounded-xl border-2 border-salon-gray/25 text-salon-gray font-black text-lg leading-none transition-colors hover:border-salon-terracotta hover:text-salon-terracotta disabled:opacity-30 disabled:hover:border-salon-gray/25 disabled:hover:text-salon-gray"
+                    className="w-9 h-9 rounded-xl border-[1.5px] border-salon-gray/25 text-salon-gray font-semibold text-lg leading-none transition-colors hover:border-salon-terracotta hover:text-salon-terracotta disabled:opacity-30 disabled:hover:border-salon-gray/25 disabled:hover:text-salon-gray"
                   >
                     −
                   </button>
@@ -563,7 +558,7 @@ export default function RewardsPage() {
                     onClick={() => adjust(customer.id, "ADD")}
                     disabled={busyId === customer.id}
                     aria-label={`Agregar un sello a ${customer.name}`}
-                    className="w-9 h-9 rounded-xl border-2 border-salon-olive/40 text-salon-olive font-black text-lg leading-none transition-colors hover:bg-salon-olive hover:text-white disabled:opacity-30"
+                    className="w-9 h-9 rounded-xl border-[1.5px] border-salon-olive/40 text-salon-olive font-semibold text-lg leading-none transition-colors hover:bg-salon-olive hover:text-white disabled:opacity-30"
                   >
                     +
                   </button>
@@ -573,7 +568,7 @@ export default function RewardsPage() {
           </ul>
         )}
 
-        <p className="text-[10px] text-salon-gray mt-6 leading-relaxed">
+        <p className="text-xs text-salon-gray mt-6 leading-relaxed">
           Cada cita da un sello: el día de la cita, cuando la clienta acerca su celular
           al sticker (o, si se le olvida, al guardar la cita como pagada). Pasarlo otra
           vez no suma nada hasta su siguiente cita. Las gratis y las canceladas no dan

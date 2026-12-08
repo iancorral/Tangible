@@ -1,7 +1,7 @@
 "use client";
 
+import Sheet from "./ui/Sheet";
 import { useState, useEffect } from "react";
-import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 type Service = {
   id: string;
@@ -40,7 +40,6 @@ export default function EditAppointmentModal({
   onUpdated,
   onStatusChange,
 }: Props) {
-  useBodyScrollLock();
   const isCancelled = appointment.status === "CANCELLED";
   const [step, setStep] = useState<1 | 2>(1);
 
@@ -166,47 +165,32 @@ export default function EditAppointmentModal({
   const categories = Array.from(new Set(allServices.map((s) => s.category)));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-
-      <div role="dialog" aria-modal="true" className="relative z-10 bg-white w-full max-w-lg rounded-3xl border-2 border-salon-olive/30 shadow-xl my-6">
-        <div className="flex items-center justify-between p-6 border-b border-salon-olive/10">
-          <div>
-            <h2 className="font-black text-salon-brown uppercase tracking-wider">
-              {isCancelled ? "Cita Cancelada" : "Editar Cita"}
-            </h2>
-            <p className="text-[10px] text-salon-gray uppercase tracking-widest mt-0.5">
-              Paso {step} de 2 — {step === 1 ? "Clienta" : "Servicios"}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-salon-gray hover:text-salon-brown font-bold text-xl"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="p-6 space-y-5">
+    <Sheet
+      eyebrow={isCancelled ? "cita cancelada" : `editar cita · paso ${step} de 2`}
+      title={appointment.clientName}
+      onClose={onClose}
+      busy={statusBusy || submitting}
+    >
+      <div className="space-y-5">
 
           {isCancelled && (
-            <div className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4">
-              <p className="text-[11px] font-black text-gray-500 uppercase tracking-widest">
+            <div className="ui-lines">
+              <p className="text-[13px] font-semibold text-gray-500 lowercase">
                 Cita cancelada
               </p>
-              <p className="text-[11px] text-salon-gray font-medium mt-1">
+              <p className="text-[13px] text-salon-gray font-medium mt-1">
                 No aparece en próximas ni ocupa disponibilidad. Puedes restaurarla
                 si se canceló por error.
               </p>
               <button
                 onClick={() => changeStatus("CONFIRMED")}
                 disabled={statusBusy}
-                className="mt-3 w-full py-3 bg-salon-olive text-white font-black text-xs uppercase tracking-widest rounded-2xl disabled:opacity-40 hover:bg-salon-olive/90 transition-all"
+                className="ui-btn ui-btn-block mt-3"
               >
-                {statusBusy ? "Procesando..." : "↩ Restaurar cita"}
+                {statusBusy ? "Procesando..." : "Restaurar cita"}
               </button>
               {error && (
-                <p className="text-xs text-red-600 font-bold text-center bg-red-50 py-2 rounded-xl mt-3">
+                <p className="text-[13px] text-red-600 font-medium text-center bg-red-50 py-2 rounded-xl mt-3">
                   {error}
                 </p>
               )}
@@ -215,40 +199,40 @@ export default function EditAppointmentModal({
 
           {step === 1 && (
             <>
-              <p className="text-[10px] text-salon-gray font-bold uppercase tracking-widest">
-                Para cambiar fecha u hora: usa el botón &quot;↕ Mover&quot; en la agenda.
+              <p className="text-xs text-salon-gray font-medium lowercase">
+                Para cambiar fecha u hora: usa el botón &quot;mover&quot; de la agenda.
               </p>
 
               <div>
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Nombre *
                 </label>
                 <input
                   type="text"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none"
+                  className="ui-input"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Teléfono{" "}
-                  <span className="text-salon-gray normal-case tracking-normal font-medium">(opcional)</span>
+                  <span className="text-soft/80">(opcional)</span>
                 </label>
                 <input
                   type="tel"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
-                  className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none"
+                  className="ui-input"
                 />
-                <p className="text-[10px] text-salon-gray mt-1">
+                <p className="mt-1 text-[.82rem] text-soft">
                   Vacío = sin WhatsApp para esta cita.
                 </p>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Precio final (base: ${basePrice})
                 </label>
                 <input
@@ -256,47 +240,47 @@ export default function EditAppointmentModal({
                   value={finalPrice}
                   onChange={(e) => setFinalPrice(e.target.value)}
                   placeholder={`${basePrice} (dejar vacío = precio base)`}
-                  className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none"
+                  className="ui-input"
                 />
-                <p className="text-[10px] text-salon-gray mt-1">
+                <p className="mt-1 text-[.82rem] text-soft">
                   Ajusta si el diseño fue más complejo o hubo descuento.
                 </p>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Notas internas
                 </label>
                 <textarea
                   value={adminNotes}
                   onChange={(e) => setAdminNotes(e.target.value)}
                   rows={2}
-                  className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none resize-none"
+                  className="ui-input"
                 />
               </div>
 
               <button
                 onClick={() => setStep(2)}
                 disabled={!clientName}
-                className="w-full py-3 bg-salon-olive text-white font-black text-xs uppercase tracking-widest rounded-2xl disabled:opacity-40 hover:bg-salon-olive/90 transition-all"
+                className="ui-btn ui-btn-block"
               >
                 Siguiente → Servicios
               </button>
 
               {!isCancelled && (
-                <div className="pt-4 mt-1 border-t border-salon-gray/15">
+                <div className="mt-1 border-t border-dashed border-ink/[.14] pt-4">
                   {error && (
-                    <p className="text-xs text-red-600 font-bold text-center bg-red-50 py-2 rounded-xl mb-3">
+                    <p className="text-[13px] text-red-600 font-medium text-center bg-red-50 py-2 rounded-xl mb-3">
                       {error}
                     </p>
                   )}
 
                   {confirmingCancel ? (
-                    <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4">
-                      <p className="text-xs font-black text-red-700 text-center">
+                    <div className="ui-lines">
+                      <p className="text-[13px] font-semibold text-red-700 text-center">
                         ¿Cancelar la cita de {clientName}?
                       </p>
-                      <p className="text-[11px] text-red-600/80 font-medium text-center mt-1">
+                      <p className="text-[13px] text-red-600/80 font-medium text-center mt-1">
                         Liberará el horario y pasará a Canceladas. Se conserva en el
                         historial y podrás restaurarla después.
                       </p>
@@ -304,14 +288,14 @@ export default function EditAppointmentModal({
                         <button
                           onClick={() => setConfirmingCancel(false)}
                           disabled={statusBusy}
-                          className="flex-1 py-2.5 bg-white text-salon-gray border-2 border-salon-gray/20 font-black text-xs uppercase tracking-widest rounded-xl disabled:opacity-40 hover:border-salon-gray/40 transition-all"
+                          className="ui-btn ui-btn-soft flex-1"
                         >
                           No
                         </button>
                         <button
                           onClick={() => changeStatus("CANCELLED")}
                           disabled={statusBusy}
-                          className="flex-1 py-2.5 bg-red-600 text-white font-black text-xs uppercase tracking-widest rounded-xl disabled:opacity-40 hover:bg-red-700 transition-all"
+                          className="ui-btn ui-btn-rose flex-1"
                         >
                           {statusBusy ? "Cancelando..." : "Sí, cancelar"}
                         </button>
@@ -320,7 +304,7 @@ export default function EditAppointmentModal({
                   ) : (
                     <button
                       onClick={() => setConfirmingCancel(true)}
-                      className="w-full py-3 bg-white text-red-600 border-2 border-red-200 font-black text-xs uppercase tracking-widest rounded-2xl hover:bg-red-50 hover:border-red-300 transition-all"
+                      className="ui-btn ui-btn-soft ui-btn-block text-rose"
                     >
                       Cancelar cita
                     </button>
@@ -333,15 +317,15 @@ export default function EditAppointmentModal({
   
           {step === 2 && (
             <>
-              <p className="text-xs text-salon-gray font-medium">
+              <p className="text-[13px] text-salon-gray font-medium">
                 Agrega, quita o cambia los servicios de{" "}
-                <span className="font-black text-salon-brown">{clientName}</span>
+                <span className="text-ink">{clientName}</span>
               </p>
 
-              <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+              <div className="space-y-3">
                 {categories.map((cat) => (
                   <div key={cat}>
-                    <p className="text-[10px] font-black text-salon-olive uppercase tracking-widest mb-2">
+                    <p className="ui-eyebrow mb-1.5">
                       {cat}
                     </p>
                     {allServices
@@ -349,32 +333,21 @@ export default function EditAppointmentModal({
                       .map((s) => {
                         const selected = selectedServiceIds.includes(s.id);
                         return (
-                          <div
+                          <button
                             key={s.id}
+                            type="button"
+                            aria-pressed={selected}
                             onClick={() => toggleService(s.id)}
-                            className={`flex justify-between items-center p-3 rounded-xl border-2 cursor-pointer mb-2 transition-all ${
-                              selected
-                                ? "border-salon-olive bg-salon-olive/10"
-                                : "border-salon-gray/20 bg-white hover:border-salon-olive/40"
+                            className={`mb-2 flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left ${
+                              selected ? "bg-ink text-paper" : "bg-salon-bg shadow-[inset_0_0_0_1.5px_rgb(42_36_33/.14)] hover:bg-ink/[.04]"
                             }`}
                           >
-                            <div>
-                              <p className={`text-sm font-bold ${selected ? "text-salon-olive" : "text-salon-brown"}`}>
-                                {s.name}
-                              </p>
-                              <p className="text-[10px] text-salon-gray">{s.duration} min</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="font-black text-salon-brown">${s.price}</p>
-                              {selected && (
-                                <div className="w-4 h-4 bg-salon-olive rounded-full flex items-center justify-center ml-auto mt-1">
-                                  <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-                                  </svg>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                            <span>
+                              <span className="block">{s.name}</span>
+                              <span className={`block text-[.82rem] ${selected ? "text-paper/75" : "text-soft"}`}>{s.duration} min</span>
+                            </span>
+                            <span className="ui-money shrink-0">${s.price}</span>
+                          </button>
                         );
                       })}
                   </div>
@@ -382,16 +355,16 @@ export default function EditAppointmentModal({
               </div>
 
               {selectedServices.length > 0 && (
-                <div className="bg-salon-blush/25 rounded-xl p-3 border border-salon-pink/30 flex justify-between">
-                  <span className="text-xs font-bold text-salon-brown">
+                <div className="ui-lines flex justify-between">
+                  <span className="text-[13px] font-medium text-salon-brown">
                     {selectedServices.length} servicio(s) · {totalDuration} min
                   </span>
-                  <span className="text-xs font-black text-salon-brown">${basePrice}</span>
+                  <span className="text-[13px] font-semibold text-salon-brown">${basePrice}</span>
                 </div>
               )}
 
               {error && (
-                <p className="text-xs text-red-500 font-bold text-center bg-red-50 py-2 rounded-xl">
+                <p className="text-[13px] text-red-500 font-medium text-center bg-red-50 py-2 rounded-xl">
                   {error}
                 </p>
               )}
@@ -399,22 +372,21 @@ export default function EditAppointmentModal({
               <div className="flex gap-2">
                 <button
                   onClick={() => setStep(1)}
-                  className="flex-1 py-3 bg-white text-salon-gray border-2 border-salon-gray/20 font-black text-xs uppercase tracking-widest rounded-2xl hover:border-salon-olive/40 transition-all"
+                  className="ui-btn ui-btn-soft flex-1"
                 >
                   ← Atrás
                 </button>
                 <button
                   onClick={handleSubmit}
                   disabled={submitting || selectedServiceIds.length === 0}
-                  className="flex-1 py-3 bg-salon-brown text-salon-blush font-black text-xs uppercase tracking-widest rounded-2xl disabled:opacity-40 hover:bg-salon-brown/90 transition-all"
+                  className="ui-btn flex-1"
                 >
                   {submitting ? "Guardando..." : "Guardar cambios"}
                 </button>
               </div>
             </>
           )}
-        </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

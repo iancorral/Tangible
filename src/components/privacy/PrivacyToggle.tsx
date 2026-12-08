@@ -17,17 +17,13 @@ export default function PrivacyToggle({ className = "" }: Props) {
       aria-pressed={hidden}
       aria-label={label}
       title={label}
-      className={`w-9 h-9 flex items-center justify-center rounded-xl border-2 shadow-sm shrink-0 transition-all hover:scale-105 active:scale-95 ${
-        hidden
-          ? "bg-salon-brown border-salon-brown text-salon-blush"
-          : "bg-white border-salon-olive/20 text-salon-gray hover:text-salon-olive hover:border-salon-olive/40"
-      } ${className}`}
+      className={`ui-iconbtn ${hidden ? "bg-petal text-rose" : "text-soft"} ${className}`}
     >
       <svg
-        className="w-4 h-4"
+        className="w-[22px] h-[22px]"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
         viewBox="0 0 24 24"

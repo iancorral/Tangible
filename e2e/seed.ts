@@ -205,6 +205,10 @@ async function main() {
   await prisma.note.create({
     data: { studioId, title: "Fisio", body: "Terapia de espalda", color: "SKY", createdBy: E2E_USER.email, startAt: at(3, 9), endAt: at(3, 10), blocksSchedule: true },
   });
+  // Ya pasó: en el tablero debe ir al final, en "ya pasaron".
+  await prisma.note.create({
+    data: { studioId, title: "Tianguis", body: "Comprar flores secas", color: "SAGE", createdBy: E2E_USER.email, startAt: at(-2, 9), endAt: at(-2, 11) },
+  });
   await prisma.note.create({
     data: { studioId, title: "Ideas", body: "Probar diseño de flores secas para primavera.", color: "SAGE", createdBy: E2E_USER.email },
   });

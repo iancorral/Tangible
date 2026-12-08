@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import MuralDecorations from "@/components/layout/MuralDecorations";
+import Image from "next/image";
 import StudioMark from "@/components/brand/StudioMark";
-import { wordmarkClass } from "@/lib/studio-brand";
+import { studioAssets } from "@/lib/studio-brand";
 import { rememberStudio } from "@/lib/studio-hint";
 
 type LoginBrand = { slug: string; name: string; shortName: string };
@@ -53,35 +53,32 @@ export default function LoginForm({
     }
   };
 
+  const lettering = studioAssets(shown.slug).lettering;
+
   return (
-    <main className="min-h-[100dvh] flex items-center justify-center bg-salon-bg p-6 relative">
-      <MuralDecorations />
-      <div className="relative z-10 w-full max-w-sm bg-white/90 backdrop-blur-sm rounded-3xl border-2 border-salon-olive/30 shadow-folk p-8 hand-drawn">
-        <div className="text-center mb-8">
-          <StudioMark slug={shown.slug} name={shown.name} size={84} className="mx-auto mb-4" />
-          <h1 className={`text-2xl font-black text-salon-brown ${wordmarkClass(shown.slug)}`}>
-            {shown.shortName}
-          </h1>
-          <div className="flex items-center justify-center gap-3 mt-1 opacity-70">
-            <div className="h-[2px] w-6 bg-salon-terracotta rounded-full" />
-            <p className="text-salon-terracotta text-[10px] uppercase tracking-[0.2em] font-bold">
-              Panel de citas
-            </p>
-            <div className="h-[2px] w-6 bg-salon-terracotta rounded-full" />
-          </div>
+    <main className="panel flex min-h-[100dvh] items-center justify-center bg-salon-bg p-5">
+      <div className="ui-ticket w-full max-w-sm px-6 pb-7 pt-6">
+        <div className="mb-6 text-center">
+          {lettering ? (
+            <Image src={lettering} alt={shown.shortName} width={392} height={318} priority className="mx-auto h-[96px] w-auto" />
+          ) : (
+            <>
+              <StudioMark slug={shown.slug} name={shown.name} size={84} className="mx-auto mb-3" />
+              <h1 className="ui-name text-[1.6rem]">{shown.shortName}</h1>
+            </>
+          )}
+          <p className="ui-eyebrow mt-1">panel del estudio</p>
         </div>
 
         {notice && (
-          <p role="status" className="mb-4 text-xs text-salon-olive font-bold text-center bg-salon-olive/10 py-2 px-3 rounded-lg">
+          <p role="status" className="ui-st-paid mb-4 rounded-xl px-3 py-2 text-center text-[.9rem]">
             {notice}
           </p>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
-              Email
-            </label>
+          <label className="block">
+            <span className="ui-label">correo</span>
             <input
               name="email"
               type="email"
@@ -90,37 +87,24 @@ export default function LoginForm({
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="w-full bg-white border-2 border-salon-gray/30 px-4 py-3 text-salon-brown focus:border-salon-lavender focus:ring-0 outline-none transition-all hand-drawn placeholder:text-salon-gray/40 font-medium"
-              placeholder="tu-nombre@tangible.com"
+              className="ui-input"
+              placeholder="tu-nombre@correo.com"
             />
-          </div>
+          </label>
 
-          <div>
-            <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
-              Contraseña
-            </label>
-            <input
-              name="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              className="w-full bg-white border-2 border-salon-gray/30 px-4 py-3 text-salon-brown focus:border-salon-lavender focus:ring-0 outline-none transition-all hand-drawn placeholder:text-salon-gray/40 font-medium"
-              placeholder="••••••••"
-            />
-          </div>
+          <label className="block">
+            <span className="ui-label">contraseña</span>
+            <input name="password" type="password" required autoComplete="current-password" className="ui-input" />
+          </label>
 
           {error && (
-            <p className="text-xs text-red-500 font-bold text-center bg-red-50 py-2 rounded-lg">
+            <p role="alert" className="rounded-xl bg-red-50 py-2 text-center text-[.9rem] text-red-800">
               {error}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 bg-salon-brown text-salon-blush py-4 px-6 font-black text-sm uppercase tracking-widest shadow-folk transform active:scale-[0.98] transition-all disabled:opacity-50 hand-drawn border-2 border-salon-brown hover:bg-salon-brown/90 rounded-xl"
-          >
-            {loading ? "Entrando..." : "Entrar al panel"}
+          <button type="submit" disabled={loading} className="ui-btn ui-btn-block mt-2">
+            {loading ? "entrando…" : "Entrar al panel"}
           </button>
         </form>
       </div>

@@ -44,6 +44,8 @@ export function studioAssets(slug: string) {
       manifest: "/manifest.webmanifest",
       // Recorte de la ilustración para el logo circular del panel.
       mark: "/studios/tangible/logo-mark.png",
+      // Letras dibujadas por la dueña: encabezado del panel (maqueta H).
+      lettering: "/studios/tangible/lettering.webp" as string | null,
       appleTouchIcon: "/icons/apple-touch-icon.png",
       favicon32: "/icons/favicon-32.png",
       favicon16: "/icons/favicon-16.png",
@@ -55,6 +57,7 @@ export function studioAssets(slug: string) {
   return {
     manifest: `${base}/manifest.webmanifest`,
     mark: `${base}/logo-mark.png`,
+    lettering: null as string | null,
     appleTouchIcon: `${base}/apple-touch-icon.png`,
     favicon32: `${base}/favicon-32.png`,
     favicon16: `${base}/favicon-16.png`,

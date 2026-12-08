@@ -2,20 +2,23 @@
 
 import { NOTE_COLORS, formatNoteDay, formatNoteTime, type NoteDTO } from "@/lib/notes";
 import { usePrivacy } from "@/components/privacy";
-import { CalendarIcon, LockIcon, PinIcon } from "./icons";
+import { LockIcon, PinIcon } from "./icons";
 
 const MAX_VISIBLE_ITEMS = 8;
 
 interface Props {
   note: NoteDTO;
+  /** Ya pasó su fecha: papel gris, sin color, para no confundirla con lo que viene. */
+  past?: boolean;
   onOpen: () => void;
   onToggleItem: (itemId: string) => void;
   onTogglePin: () => void;
 }
 
-export default function NoteCard({ note, onOpen, onToggleItem, onTogglePin }: Props) {
+/** Papelito de color (maqueta H). */
+export default function NoteCard({ note, past = false, onOpen, onToggleItem, onTogglePin }: Props) {
   const { hidden } = usePrivacy();
-  const palette = NOTE_COLORS[note.color];
+  const palette = NOTE_COLORS[note.color] ?? NOTE_COLORS.CREAM;
   // Pendientes primero, hechos al final: lo que falta es lo que se busca.
   const items = [...note.items].sort((a, b) => Number(a.done) - Number(b.done));
   const visible = items.slice(0, MAX_VISIBLE_ITEMS);
@@ -23,21 +26,24 @@ export default function NoteCard({ note, onOpen, onToggleItem, onTogglePin }: Pr
 
   return (
     <article
-      className={`group relative break-inside-avoid mb-3 rounded-2xl border-2 ${palette.card} shadow-sm hover:shadow-md transition-shadow`}
+      className={`group relative mb-3 break-inside-avoid rounded-[14px] ${
+        past ? "bg-[#EFEBE7] text-soft" : `${palette.card} text-ink shadow-[0_0_0_1px_rgb(42_36_33/.14)]`
+      }`}
     >
       {/* La tarjeta completa abre el editor; los controles internos detienen la
           propagación para que palomear un pendiente no lo abra. */}
       <button
         type="button"
         onClick={onOpen}
-        className="absolute inset-0 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-salon-brown/40"
+        className="absolute inset-0 rounded-[14px]"
         aria-label={`Abrir nota ${note.title || "sin título"}`}
       />
 
-      <div className="relative p-4 pointer-events-none">
+      <div className="pointer-events-none relative px-3.5 pb-3 pt-3.5">
+        {note.pinned && !past && <p className="text-[.72rem] font-medium text-rose">fijada</p>}
         <div className="flex items-start gap-2">
           {note.title && (
-            <h3 className="flex-1 min-w-0 font-black text-salon-brown text-sm leading-snug break-words">
+            <h3 className={`min-w-0 flex-1 break-words text-[1.3rem] leading-tight ${past ? "font-medium" : "font-semibold"}`}>
               {note.title}
             </h3>
           )}
@@ -46,84 +52,67 @@ export default function NoteCard({ note, onOpen, onToggleItem, onTogglePin }: Pr
             onClick={onTogglePin}
             aria-label={note.pinned ? "Desfijar nota" : "Fijar nota"}
             aria-pressed={note.pinned}
-            className={`pointer-events-auto ml-auto -mr-1 -mt-1 p-1.5 rounded-full transition-all hover:bg-salon-brown/5 ${
-              note.pinned
-                ? "text-salon-terracotta"
-                : "text-salon-gray/70 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
+            className={`pointer-events-auto -mr-2 -mt-2 ml-auto grid h-10 w-10 place-items-center rounded-xl hover:bg-ink/5 ${
+              note.pinned ? "text-rose" : "text-soft md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
             }`}
           >
-            <PinIcon className="w-4 h-4" filled={note.pinned} />
+            <PinIcon className="h-[18px] w-[18px]" filled={note.pinned} />
           </button>
         </div>
 
-        <div className={hidden ? "blur-sm select-none" : undefined} aria-hidden={hidden || undefined}>
-          {note.body && (
-            <p className="mt-1.5 text-[13px] text-salon-brown/85 whitespace-pre-line break-words line-clamp-[10]">
-              {note.body}
-            </p>
-          )}
+        {/* Modo privacidad: se tapa el contenido con un marcador fijo, igual que los montos. */}
+        {hidden ? (
+          <p className="mt-1 text-[.88rem] text-soft" aria-label="Contenido oculto">••••••</p>
+        ) : (
+          <>
+            {note.body && (
+              <p className="mt-1 line-clamp-[10] whitespace-pre-line break-words text-[.88rem]">{note.body}</p>
+            )}
 
-          {visible.length > 0 && (
-            <ul className="mt-2 space-y-1">
-              {visible.map((item) => (
-                <li key={item.id} className="flex items-start gap-2">
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={item.done}
-                    aria-label={item.text}
-                    onClick={() => onToggleItem(item.id)}
-                    disabled={hidden}
-                    className={`pointer-events-auto mt-0.5 w-4 h-4 shrink-0 rounded-[5px] border-2 flex items-center justify-center transition-colors ${
-                      item.done
-                        ? "bg-salon-olive border-salon-olive text-white"
-                        : "border-salon-brown/30 bg-white/70 hover:border-salon-olive"
-                    }`}
-                  >
-                    {item.done && (
-                      <svg className="w-2.5 h-2.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                        <path d="M2.5 6.5 5 9l4.5-6" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </button>
-                  <span
-                    className={`text-[13px] leading-snug break-words ${
-                      item.done ? "line-through text-salon-gray/70" : "text-salon-brown/90"
-                    }`}
-                  >
-                    {item.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+            {visible.length > 0 && (
+              <ul className="mt-1">
+                {visible.map((item) => (
+                  <li key={item.id}>
+                    <label className="pointer-events-auto flex min-h-[36px] cursor-pointer items-center gap-2 text-[.9rem]">
+                      <input
+                        type="checkbox"
+                        checked={item.done}
+                        onChange={() => onToggleItem(item.id)}
+                        className="h-5 w-5 shrink-0 accent-[#8E4560]"
+                      />
+                      <span className={`break-words leading-snug ${item.done ? "text-soft line-through" : ""}`}>{item.text}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-          {items.length > MAX_VISIBLE_ITEMS && (
-            <p className="mt-1 text-[11px] text-salon-gray font-bold">
-              +{items.length - MAX_VISIBLE_ITEMS} más
-            </p>
-          )}
-        </div>
+            {items.length > MAX_VISIBLE_ITEMS && (
+              <p className="mt-1 text-[.82rem] text-soft">+{items.length - MAX_VISIBLE_ITEMS} más</p>
+            )}
+          </>
+        )}
 
         {(note.startAt || note.items.length > 0) && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {note.startAt && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/70 border border-salon-brown/10 px-2 py-0.5 text-[10px] font-bold text-salon-brown">
-                <CalendarIcon className="w-3 h-3" />
-                {formatNoteDay(note.startAt)} · {formatNoteTime(note)}
-              </span>
-            )}
-            {note.blocksSchedule && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full bg-salon-terracotta/10 border border-salon-terracotta/20 px-2 py-0.5 text-[10px] font-bold text-salon-terracotta"
-                title="Este horario no aparece disponible en la web"
-              >
-                <LockIcon className="w-3 h-3" />
-                Apartado
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {note.startAt &&
+              (past ? (
+                <span className="inline-flex rounded-lg bg-ink/[.07] px-2 py-1 text-[.8rem]">
+                  ya pasó · {formatNoteDay(note.startAt)}
+                </span>
+              ) : (
+                <span className="ui-chip ui-st-note h-auto items-start whitespace-normal py-1 leading-snug before:mt-[.4em]">
+                  {formatNoteDay(note.startAt)} · {formatNoteTime(note)}
+                </span>
+              ))}
+            {note.blocksSchedule && !past && (
+              <span className="ui-chip ui-chip-plain ui-st-off gap-1" title="Este horario no aparece disponible en la web">
+                <LockIcon className="h-3 w-3" />
+                apartado
               </span>
             )}
             {note.items.length > 0 && (
-              <span className="text-[10px] font-bold text-salon-gray tabular-nums ml-auto">
+              <span className="ml-auto text-[.8rem] tabular-nums text-soft">
                 {doneCount}/{note.items.length}
               </span>
             )}

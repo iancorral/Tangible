@@ -1,5 +1,6 @@
 "use client";
 
+import Sheet from "./ui/Sheet";
 import { useState, useEffect, useCallback } from "react";
 import { format, addDays } from "date-fns";
 import { es } from "date-fns/locale";
@@ -7,7 +8,6 @@ import AdminTimeGrid, { DayOverviewAppointment } from "@/components/admin/AdminT
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import { buildConfirmationMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { useStudio } from "@/components/admin/StudioContext";
-import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 type Service = {
   id: string;
@@ -41,7 +41,6 @@ interface Props {
 
 export default function CreateAppointmentModal({ onClose, onCreated, preselectedDate, preselectedTime}: Props) {
   const studio = useStudio();
-  useBodyScrollLock();
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const [clientName, setClientName] = useState("");
@@ -288,24 +287,19 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
 
   if (result) {
     return (
-      <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto">
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div role="dialog" aria-modal="true" className="relative z-10 bg-white w-full max-w-lg rounded-3xl border-2 border-salon-olive/30 shadow-xl my-6">
-          <div className="p-8 text-center space-y-5">
-            <div className="w-16 h-16 mx-auto rounded-full bg-salon-olive/10 flex items-center justify-center">
-              <svg className="w-8 h-8 text-salon-olive" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+      <Sheet eyebrow={clientName} title={result.confirmUrl ? "cita creada" : "cita registrada"} onClose={onClose}>
+          <div className="space-y-5 pt-2 text-center">
+            <div className="mx-auto flex h-[84px] w-[84px] items-center justify-center rounded-full bg-[#DFF1E4] text-[#1D5631]">
+              <svg className="h-12 w-12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                 <path d="M20 6L9 17l-5-5" />
               </svg>
             </div>
             <div>
-              <h2 className="font-black text-salon-brown uppercase tracking-wider">
-                {result.confirmUrl ? "Cita creada" : "Cita registrada"}
-              </h2>
-              <p className="text-xs text-salon-gray mt-1">
+              <p className="text-soft">
                 {result.confirmUrl ? (
                   <>
                     Envía la confirmación a{" "}
-                    <span className="font-bold text-salon-brown">{clientName.split(" ")[0]}</span>{" "}
+                    <span className="text-ink">{clientName.split(" ")[0]}</span>{" "}
                     por WhatsApp.
                   </>
                 ) : result.isPast ? (
@@ -321,60 +315,39 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                 href={result.confirmUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 w-full py-3 bg-[#25D366] text-white font-black text-xs uppercase tracking-widest rounded-2xl hover:brightness-95 transition-all"
+                className="ui-btn ui-btn-wa ui-btn-block"
               >
-                <WhatsAppIcon className="w-4 h-4" />
+                <WhatsAppIcon className="h-5 w-5" />
                 Enviar confirmación
               </a>
             )}
 
             <button
               onClick={onClose}
-              className="w-full py-3 bg-white text-salon-gray border-2 border-salon-gray/20 font-black text-xs uppercase tracking-widest rounded-2xl hover:border-salon-olive/40 transition-all"
+              className="ui-btn ui-btn-soft ui-btn-block"
             >
               Cerrar
             </button>
           </div>
-        </div>
-      </div>
+      </Sheet>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto">
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      <div role="dialog" aria-modal="true" className="relative z-10 bg-white w-full max-w-lg rounded-3xl border-2 border-salon-olive/30 shadow-xl my-6">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-salon-olive/10">
-          <div>
-            <h2 className="font-black text-salon-brown uppercase tracking-wider">
-              Nueva Cita
-            </h2>
-            <p className="text-[10px] text-salon-gray uppercase tracking-widest mt-0.5">
-              Paso {step} de 3 —{" "}
-              {step === 1 ? "Clienta" : step === 2 ? "Servicios" : "Fecha y hora"}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-salon-gray hover:text-salon-brown transition-colors font-bold text-xl"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="p-6 space-y-5">
+    <Sheet
+      eyebrow={`paso ${step} de 3 · ${step === 1 ? "clienta" : step === 2 ? "servicios" : "fecha y hora"}`}
+      title="nueva cita"
+      onClose={onClose}
+      busy={submitting}
+    >
+      <div className="space-y-5">
           {step === 1 && (
             <>
 
               <div className="relative">
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Buscar clienta{" "}
-                  <span className="text-salon-gray normal-case tracking-normal font-medium">(nombre o teléfono)</span>
+                  <span className="text-soft/80">(nombre o teléfono)</span>
                 </label>
                 <div className="relative">
                   <svg
@@ -393,14 +366,14 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                     }}
                     onFocus={() => setShowMatches(true)}
                     placeholder="Ej: Mel, Melissa, 614..."
-                    className="w-full border-2 border-salon-gray/30 rounded-xl pl-10 pr-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none"
+                    className="ui-input pl-10"
                   />
                 </div>
 
                 {showMatches && clientQuery.trim().length >= 2 && (
-                  <div className="mt-2 border-2 border-salon-olive/20 rounded-2xl bg-white shadow-sm divide-y divide-salon-olive/10 max-h-60 overflow-y-auto">
+                  <div className="mt-2 border-[1.5px] border-salon-olive/20 rounded-2xl bg-white shadow-sm divide-y divide-salon-olive/10 max-h-60 overflow-y-auto">
                     {searchingClients && clientMatches.length === 0 ? (
-                      <p className="px-4 py-3 text-[11px] text-salon-gray animate-pulse">
+                      <p className="px-4 py-3 text-[13px] text-salon-gray animate-pulse">
                         Buscando clientas...
                       </p>
                     ) : clientMatches.length > 0 ? (
@@ -416,18 +389,18 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                             onClick={() => selectClient(m)}
                             className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-salon-olive/5 transition-colors"
                           >
-                            <span className="text-sm font-bold text-salon-brown truncate mr-2">
+                            <span className="text-sm font-medium text-salon-brown truncate mr-2">
                               {m.name}
                             </span>
-                            <span className="text-[10px] font-bold text-salon-gray whitespace-nowrap shrink-0">
+                            <span className="text-xs font-medium text-salon-gray whitespace-nowrap shrink-0">
                               {phoneLabel} · {m.visits} cita{m.visits !== 1 ? "s" : ""}
                             </span>
                           </button>
                         );
                       })
                     ) : (
-                      <p className="px-4 py-3 text-[11px] text-salon-gray">
-                        Sin coincidencias. Registra la clienta nueva abajo ↓
+                      <p className="px-4 py-3 text-[13px] text-salon-gray">
+                        Sin coincidencias. Registra a la clienta nueva abajo.
                       </p>
                     )}
                   </div>
@@ -435,23 +408,23 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Teléfono (WhatsApp){" "}
-                  <span className="text-salon-gray normal-case tracking-normal font-medium">(opcional)</span>
+                  <span className="text-soft/80">(opcional)</span>
                 </label>
                 <input
                   type="tel"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
                   placeholder="614 123 4567"
-                  className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none"
+                  className="ui-input"
                 />
                 {searchingClient ? (
-                  <p className="text-[10px] text-salon-gray mt-1 animate-pulse">
+                  <p className="text-xs text-salon-gray mt-1 animate-pulse">
                     Buscando historial...
                   </p>
                 ) : (
-                  <p className="text-[10px] text-salon-gray mt-1">
+                  <p className="mt-1 text-[.82rem] text-soft">
                     Déjalo vacío para clientas de mostrador o menores sin contacto. Sin teléfono no habrá WhatsApp.
                   </p>
                 )}
@@ -460,18 +433,18 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
               {pastAppointments.length > 0 && (
                 <div className="bg-salon-blush/25 rounded-2xl p-4 border border-salon-pink/30">
                   <div className="flex justify-between items-center mb-2">
-                    <p className="text-[10px] font-black text-salon-brown uppercase tracking-wider">
+                    <p className="text-xs font-semibold text-salon-brown lowercase">
                       Clienta recurrente
                     </p>
-                    <span className="text-[10px] font-bold text-salon-terracotta bg-salon-terracotta/10 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-medium text-salon-terracotta bg-salon-terracotta/10 px-2 py-0.5 rounded-full">
                       {pastTotal} cita{pastTotal !== 1 ? 's' : ''} en total
                     </span>
                   </div>
                   <div className="space-y-1">
                     {pastAppointments.map((a) => (
-                      <div key={a.id} className="flex justify-between text-xs text-salon-gray">
+                      <div key={a.id} className="flex justify-between text-[13px] text-salon-gray">
                         <span>{format(new Date(a.date), "d MMM yyyy", { locale: es })}</span>
-                        <span className="font-bold text-salon-brown truncate max-w-[180px]">
+                        <span className="font-medium text-salon-brown truncate max-w-[180px]">
                           {a.services.map((s: { name: string }) => s.name).join(", ")}
                         </span>
                       </div>
@@ -481,7 +454,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
               )}
 
               <div>
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Nombre completo *
                 </label>
                 <input
@@ -489,12 +462,12 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   placeholder="María García"
-                  className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none"
+                  className="ui-input"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                <label className="ui-label">
                   Notas internas (no ve la clienta)
                 </label>
                 <textarea
@@ -502,14 +475,14 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                   onChange={(e) => setAdminNotes(e.target.value)}
                   placeholder="Ej: Le gustan las uñas largas, es alérgica al acrílico..."
                   rows={2}
-                  className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none resize-none"
+                  className="ui-input"
                 />
               </div>
 
               {/* Anticipo */}
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <label className="text-[10px] font-bold text-salon-terracotta uppercase tracking-widest">
+                  <label className="text-xs font-medium text-salon-terracotta lowercase">
                     Cobrar anticipo
                   </label>
                   <div
@@ -538,9 +511,9 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                         value={depositAmount}
                         onChange={(e) => setDepositAmount(e.target.value)}
                         placeholder="$150"
-                        className="w-full border-2 border-salon-gray/30 rounded-xl px-3 py-2.5 text-salon-brown font-medium focus:border-salon-olive outline-none"
+                        className="ui-input"
                       />
-                      <p className="text-[10px] text-salon-gray mt-1">Monto del anticipo</p>
+                      <p className="mt-1 text-[.82rem] text-soft">Monto del anticipo</p>
                     </div>
                     <div className="flex flex-col justify-center">
                       <label
@@ -554,7 +527,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                             depositPaid ? "left-5" : "left-1"
                           }`} />
                         </div>
-                        <span className="text-xs font-bold text-salon-brown">
+                        <span className="text-[13px] font-medium text-salon-brown">
                           {depositPaid ? "Ya pagó" : "Pendiente"}
                         </span>
                       </label>
@@ -566,7 +539,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
               <button
                 onClick={() => setStep(2)}
                 disabled={!clientName}
-                className="w-full py-3 bg-salon-olive text-white font-black text-xs uppercase tracking-widest rounded-2xl disabled:opacity-40 hover:bg-salon-olive/90 transition-all"
+                className="ui-btn ui-btn-block"
               >
                 Siguiente → Servicios
               </button>
@@ -575,15 +548,15 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
 
           {step === 2 && (
             <>
-              <p className="text-xs text-salon-gray font-medium">
+              <p className="text-[13px] text-salon-gray font-medium">
                 Selecciona uno o más servicios para{" "}
-                <span className="font-black text-salon-brown">{clientName}</span>
+                <span className="text-ink">{clientName}</span>
               </p>
 
-              <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+              <div className="space-y-3">
                 {categories.map((cat) => (
                   <div key={cat}>
-                    <p className="text-[10px] font-black text-salon-olive uppercase tracking-widest mb-2">
+                    <p className="ui-eyebrow mb-1.5">
                       {cat}
                     </p>
                     {allServices
@@ -591,32 +564,21 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                       .map((s) => {
                         const selected = selectedServiceIds.includes(s.id);
                         return (
-                          <div
+                          <button
                             key={s.id}
+                            type="button"
+                            aria-pressed={selected}
                             onClick={() => toggleService(s.id)}
-                            className={`flex justify-between items-center p-3 rounded-xl border-2 cursor-pointer mb-2 transition-all ${
-                              selected
-                                ? "border-salon-olive bg-salon-olive/10"
-                                : "border-salon-gray/20 bg-white hover:border-salon-olive/40"
+                            className={`mb-2 flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left ${
+                              selected ? "bg-ink text-paper" : "bg-salon-bg shadow-[inset_0_0_0_1.5px_rgb(42_36_33/.14)] hover:bg-ink/[.04]"
                             }`}
                           >
-                            <div>
-                              <p className={`text-sm font-bold ${selected ? "text-salon-olive" : "text-salon-brown"}`}>
-                                {s.name}
-                              </p>
-                              <p className="text-[10px] text-salon-gray">{s.duration} min</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="font-black text-salon-brown">${s.price}</p>
-                              {selected && (
-                                <div className="w-4 h-4 bg-salon-olive rounded-full flex items-center justify-center ml-auto mt-1">
-                                  <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-                                  </svg>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                            <span>
+                              <span className="block">{s.name}</span>
+                              <span className={`block text-[.82rem] ${selected ? "text-paper/75" : "text-soft"}`}>{s.duration} min</span>
+                            </span>
+                            <span className="ui-money shrink-0">${s.price}</span>
+                          </button>
                         );
                       })}
                   </div>
@@ -624,25 +586,25 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
               </div>
 
               {selectedServices.length > 0 && (
-                <div className="bg-salon-blush/25 rounded-xl p-3 border border-salon-pink/30 flex justify-between">
-                  <span className="text-xs font-bold text-salon-brown">
+                <div className="ui-lines flex justify-between">
+                  <span className="text-[13px] font-medium text-salon-brown">
                     {selectedServices.length} servicio(s) · {totalDuration} min
                   </span>
-                  <span className="text-xs font-black text-salon-brown">${totalPrice}</span>
+                  <span className="text-[13px] font-semibold text-salon-brown">${totalPrice}</span>
                 </div>
               )}
 
               <div className="flex gap-2">
                 <button
                   onClick={() => setStep(1)}
-                  className="flex-1 py-3 bg-white text-salon-gray border-2 border-salon-gray/20 font-black text-xs uppercase tracking-widest rounded-2xl hover:border-salon-olive/40 transition-all"
+                  className="ui-btn ui-btn-soft flex-1"
                 >
                   ← Atrás
                 </button>
                 <button
                   onClick={() => setStep(3)}
                   disabled={selectedServiceIds.length === 0}
-                  className="flex-1 py-3 bg-salon-olive text-white font-black text-xs uppercase tracking-widest rounded-2xl disabled:opacity-40 hover:bg-salon-olive/90 transition-all"
+                  className="flex-1 py-3 bg-salon-olive text-white font-semibold text-[13px] lowercase rounded-2xl disabled:opacity-40 hover:bg-salon-olive/90 transition-all"
                 >
                   Siguiente → Fecha
                 </button>
@@ -654,35 +616,35 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
             <>
               {preselectedTime ? (
                 <>
-                  <div className="bg-salon-bg rounded-2xl p-4 border-2 border-salon-olive/20 text-xs space-y-1">
+                  <div className="bg-salon-bg rounded-2xl p-4 border-[1.5px] border-salon-olive/20 text-[13px] space-y-1">
                     <div className="flex justify-between">
-                      <span className="text-salon-gray font-bold uppercase tracking-wider">Clienta</span>
-                      <span className="font-black text-salon-brown">{clientName}</span>
+                      <span className="text-soft">Clienta</span>
+                      <span className="text-ink">{clientName}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-salon-gray font-bold uppercase tracking-wider">Fecha</span>
-                      <span className="font-black text-salon-brown">
+                      <span className="text-soft">Fecha</span>
+                      <span className="text-ink">
                         {selectedDate && format(new Date(selectedDate + "T12:00:00"), "d MMM yyyy", { locale: es })} a las {preselectedTime}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-salon-gray font-bold uppercase tracking-wider">Duración</span>
-                      <span className="font-black text-salon-brown">{totalDuration} min</span>
+                      <span className="text-soft">Duración</span>
+                      <span className="text-ink">{totalDuration} min</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-salon-gray font-bold uppercase tracking-wider">Total base</span>
-                      <span className="font-black text-salon-brown">${totalPrice}</span>
+                      <span className="text-soft">Total base</span>
+                      <span className="text-ink">${totalPrice}</span>
                     </div>
                   </div>
 
                   {checkingConflict && (
-                    <p className="text-[10px] text-salon-gray animate-pulse text-center">
+                    <p className="text-xs text-salon-gray animate-pulse text-center">
                       Verificando disponibilidad...
                     </p>
                   )}
 
                   {!checkingConflict && conflictWith && (
-                    <div className="bg-salon-mustard-50 border border-salon-mustard-200 rounded-xl p-3 text-[11px] text-salon-mustard-700 font-bold flex items-start gap-2">
+                    <div className="bg-salon-mustard-50 border border-salon-mustard-200 rounded-xl p-3 text-[13px] text-salon-mustard-700 font-medium flex items-start gap-2">
                       <svg className="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                         <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                         <line x1="12" y1="9" x2="12" y2="13"/>
@@ -693,7 +655,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                   )}
 
                   {error && (
-                    <p className="text-xs text-red-500 font-bold text-center bg-red-50 py-2 rounded-xl px-2">
+                    <p className="text-[13px] text-red-500 font-medium text-center bg-red-50 py-2 rounded-xl px-2">
                       {error}
                     </p>
                   )}
@@ -701,14 +663,14 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                   <div className="flex gap-2">
                     <button
                       onClick={() => setStep(2)}
-                      className="flex-1 py-3 bg-white text-salon-gray border-2 border-salon-gray/20 font-black text-xs uppercase tracking-widest rounded-2xl hover:border-salon-olive/40 transition-all"
+                      className="ui-btn ui-btn-soft flex-1"
                     >
                       ← Atrás
                     </button>
                     <button
                       onClick={handleSubmit}
                       disabled={submitting}
-                      className="flex-1 py-3 bg-salon-brown text-salon-blush font-black text-xs uppercase tracking-widest rounded-2xl disabled:opacity-40 hover:bg-salon-brown/90 transition-all"
+                      className="ui-btn flex-1"
                     >
                       {submitting ? "Creando..." : "Crear cita"}
                     </button>
@@ -717,7 +679,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
               ) : (
                 <>
                   <div>
-                    <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                    <label className="ui-label">
                       Fecha de la cita
                     </label>
                     <input
@@ -728,13 +690,13 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                         setSelectedTime("");
                       }}
                       max={maxDateStr}
-                      className="w-full border-2 border-salon-gray/30 rounded-xl px-4 py-3 text-salon-brown font-medium focus:border-salon-olive outline-none mb-4"
+                      className="ui-input mb-4"
                     />
                   </div>
 
                   {selectedDate && (
                     <div>
-                      <label className="block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2">
+                      <label className="ui-label">
                         Horario disponible
                       </label>
                       
@@ -748,30 +710,30 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                   )}
 
                   {selectedDate && selectedTime && (
-                    <div className="bg-salon-bg rounded-2xl p-4 border-2 border-salon-olive/20 text-xs space-y-1 mt-4">
+                    <div className="bg-salon-bg rounded-2xl p-4 border-[1.5px] border-salon-olive/20 text-[13px] space-y-1 mt-4">
                       <div className="flex justify-between">
-                        <span className="text-salon-gray font-bold uppercase tracking-wider">Clienta</span>
-                        <span className="font-black text-salon-brown">{clientName}</span>
+                        <span className="text-soft">Clienta</span>
+                        <span className="text-ink">{clientName}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-salon-gray font-bold uppercase tracking-wider">Fecha</span>
-                        <span className="font-black text-salon-brown">
+                        <span className="text-soft">Fecha</span>
+                        <span className="text-ink">
                           {format(new Date(selectedDate + "T12:00:00"), "d MMM yyyy", { locale: es })} a las {selectedTime}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-salon-gray font-bold uppercase tracking-wider">Duración</span>
-                        <span className="font-black text-salon-brown">{totalDuration} min</span>
+                        <span className="text-soft">Duración</span>
+                        <span className="text-ink">{totalDuration} min</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-salon-gray font-bold uppercase tracking-wider">Total base</span>
-                        <span className="font-black text-salon-brown">${totalPrice}</span>
+                        <span className="text-soft">Total base</span>
+                        <span className="text-ink">${totalPrice}</span>
                       </div>
                     </div>
                   )}
 
                   {error && (
-                    <p className="text-xs text-red-500 font-bold text-center bg-red-50 py-2 rounded-xl mt-4">
+                    <p className="text-[13px] text-red-500 font-medium text-center bg-red-50 py-2 rounded-xl mt-4">
                       {error}
                     </p>
                   )}
@@ -779,14 +741,14 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
                   <div className="flex gap-2 mt-4">
                     <button
                       onClick={() => setStep(2)}
-                      className="flex-1 py-3 bg-white text-salon-gray border-2 border-salon-gray/20 font-black text-xs uppercase tracking-widest rounded-2xl hover:border-salon-olive/40 transition-all"
+                      className="ui-btn ui-btn-soft flex-1"
                     >
                       ← Atrás
                     </button>
                     <button
                       onClick={handleSubmit}
                       disabled={submitting || !selectedDate || !selectedTime}
-                      className="flex-1 py-3 bg-salon-brown text-salon-blush font-black text-xs uppercase tracking-widest rounded-2xl disabled:opacity-40 hover:bg-salon-brown/90 transition-all"
+                      className="ui-btn flex-1"
                     >
                       {submitting ? "Creando..." : "Crear cita"}
                     </button>
@@ -795,8 +757,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
               )}
             </>
           )}
-        </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

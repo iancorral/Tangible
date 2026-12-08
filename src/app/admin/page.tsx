@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import MetricsDashboard from '@/components/admin/MetricsDashboard';
-import MuralDecorations from '@/components/layout/MuralDecorations';
 import PaymentBadge from '@/components/admin/PaymentBadge';
 import FreeTag from '@/components/admin/FreeTag';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
@@ -11,8 +10,6 @@ import { SensitiveAmount } from '@/components/privacy';
 import { getAppointmentAmount, isFreeAmount } from '@/lib/pricing';
 import { buildReminderUrl } from '@/lib/whatsapp';
 import { useAdminHref, useStudio } from '@/components/admin/StudioContext';
-import StudioMark from '@/components/brand/StudioMark';
-import { wordmarkClass } from '@/lib/studio-brand';
 import {
   formatChihuahuaTime,
   formatChihuahuaDate,
@@ -46,25 +43,10 @@ type Reminder = {
 
 type AppointmentTab = 'UPCOMING' | 'HISTORY' | 'CANCELLED';
 
-const TABS: { id: AppointmentTab; label: string; activeClasses: string; empty: string }[] = [
-  {
-    id: 'UPCOMING',
-    label: 'Próximas',
-    activeClasses: 'text-salon-olive border-salon-olive',
-    empty: 'No hay citas próximas',
-  },
-  {
-    id: 'HISTORY',
-    label: 'Historial',
-    activeClasses: 'text-salon-brown border-salon-brown',
-    empty: 'Aún no hay citas en el historial',
-  },
-  {
-    id: 'CANCELLED',
-    label: 'Canceladas',
-    activeClasses: 'text-salon-terracotta border-salon-terracotta',
-    empty: 'No hay citas canceladas',
-  },
+const TABS: { id: AppointmentTab; label: string; empty: string }[] = [
+  { id: 'UPCOMING', label: 'próximas', empty: 'No hay citas próximas.' },
+  { id: 'HISTORY', label: 'historial', empty: 'Aún no hay citas en el historial.' },
+  { id: 'CANCELLED', label: 'canceladas', empty: 'No hay citas canceladas.' },
 ];
 
 export default function AdminDashboard() {
@@ -176,7 +158,7 @@ export default function AdminDashboard() {
   const todayKey = chihuahuaDateKey(now);
   const tomorrowKey = chihuahuaDateKey(new Date(now.getTime() + 86_400_000));
   const hour = getChihuahuaParts(now).hour;
-  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const greeting = hour < 12 ? 'buenos días' : hour < 19 ? 'buenas tardes' : 'buenas noches';
 
   const todayAppointments = appointmentsByTab.UPCOMING.filter(
     (a) => chihuahuaDateKey(new Date(a.date)) === todayKey
@@ -193,283 +175,182 @@ export default function AdminDashboard() {
   }
 
   const dayLabel = (key: string, sample: Date) =>
-    key === todayKey ? 'Hoy' : key === tomorrowKey ? 'Mañana' : formatChihuahuaDate(sample);
+    key === todayKey ? 'hoy' : key === tomorrowKey ? 'mañana' : formatChihuahuaDate(sample);
 
   return (
-    <main className="min-h-[100dvh] relative bg-salon-bg">
-      <MuralDecorations />
+    <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
+      <div className="pb-[18px] pt-2">
+        <p suppressHydrationWarning className="ui-eyebrow">{formatChihuahuaDate(now)}</p>
+        <h1 suppressHydrationWarning className="text-[clamp(2rem,8vw,2.6rem)] font-semibold leading-tight text-ink">
+          {greeting}, {studio.firstName.toLowerCase()}
+        </h1>
+      </div>
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6 lg:px-10 lg:pt-10">
-        {/* ENCABEZADO */}
-        <header className="mb-5 flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            {/* Marca del estudio en celular; en escritorio vive en la barra lateral. */}
-            <div className="mb-4 flex items-center gap-2.5 lg:hidden">
-              <StudioMark slug={studio.slug} name={studio.name} size={38} />
-              <span className={`text-[13px] font-black text-salon-brown ${wordmarkClass(studio.slug)}`}>
-                {studio.shortName}
-              </span>
-            </div>
-            <p suppressHydrationWarning className="text-[11px] font-bold uppercase tracking-[0.2em] text-salon-terracotta">
-              {formatChihuahuaDate(now)}
-            </p>
-            {/* En celular el nombre baja a su propia línea para no apretarse
-                junto al botón; desde sm cabe en una sola. */}
-            <h1 suppressHydrationWarning className="font-title text-2xl sm:text-3xl font-black text-salon-brown uppercase tracking-[0.12em] leading-tight mt-1">
-              <span className="block sm:inline">{greeting},</span>{' '}
-              <span className="block sm:inline text-salon-terracotta">{studio.firstName}</span>
-            </h1>
-          </div>
-          {/* En celular es un botón redondo para dejarle el ancho al saludo. */}
-          <Link
-            href={adminPath("/calendar?new=1")}
-            aria-label="Nueva cita"
-            className="shrink-0 inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-salon-brown text-white shadow-md transition-colors hover:bg-salon-brown/90 active:scale-[0.96] sm:h-auto sm:w-auto sm:rounded-2xl sm:px-4 sm:py-3 sm:text-[11px] sm:font-black sm:uppercase sm:tracking-widest"
-          >
-            <svg className="h-5 w-5 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span className="hidden sm:inline">Nueva cita</span>
+      {/* Sin botón de cerrar a propósito: un aviso que se puede descartar nadie
+          lo atiende. Desaparece solo cuando se cambia la contraseña. */}
+      {studio.temporaryPassword && (
+        <div role="status" className="ui-st-pend mb-5 rounded-2xl px-4 py-3">
+          <p className="text-[.95rem] leading-snug">
+            Entraste con una contraseña temporal. Cámbiala para que tu panel sea privado.
+          </p>
+          <Link href="/cambiar-contrasena" className="mt-1 inline-flex min-h-[40px] items-center underline underline-offset-4">
+            cambiar contraseña
           </Link>
-        </header>
+        </div>
+      )}
 
-        {/* Sin botón de cerrar a propósito: un aviso que se puede descartar nadie
-            lo atiende. Desaparece solo cuando se cambia la contraseña. */}
-        {studio.temporaryPassword && (
-          <div role="status" className="mb-5 flex items-start gap-3 rounded-2xl border border-salon-mustard-200 bg-salon-mustard-50 px-4 py-3 sm:items-center">
-            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-salon-mustard-400/20 text-salon-mustard-700">
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="7.5" cy="15.5" r="5.5" />
-                <path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" />
-              </svg>
-            </span>
-            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
-              <p className="text-sm leading-snug text-salon-mustard-700 sm:flex-1">
-                Entraste con una contraseña temporal. Cámbiala para que tu panel sea privado.
-              </p>
-              <Link href="/cambiar-contrasena" className="mt-1 inline-block text-sm font-bold text-salon-mustard-700 underline underline-offset-4 sm:mt-0 sm:shrink-0">
-                Cambiar contraseña
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* HOY */}
-        {!loading && (
-          <Link
-            href={adminPath(`/calendar?date=${todayKey}`)}
-            className="mb-6 flex items-center gap-4 rounded-3xl border-2 border-salon-olive/15 bg-white/90 p-4 shadow-sm backdrop-blur-sm transition-shadow hover:shadow-md"
-          >
-            <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-salon-olive text-white">
-              <span className="text-xl font-black leading-none tabular-nums">{todayAppointments.length}</span>
-              <span className="text-[8px] font-bold uppercase tracking-wider opacity-80">hoy</span>
-            </div>
-            <div className="min-w-0 flex-1">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="min-w-0">
+          {/* SIGUIENTE CITA DE HOY */}
+          {!loading && (
+            <Link
+              href={adminPath(`/calendar?date=${todayKey}`)}
+              className="ui-ticket mb-[26px] grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 px-4 pb-3.5 pt-4"
+            >
               {nextToday ? (
                 <>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-salon-gray">Siguiente</p>
-                  <p className="truncate text-sm font-black text-salon-brown">
-                    <span className="text-salon-terracotta tabular-nums">{formatChihuahuaTime(new Date(nextToday.date))}</span>
-                    {' · '}{nextToday.clientName}
+                  <p className="row-span-3 self-center text-[2.2rem] leading-none tabular-nums" style={{ letterSpacing: '-.02em' }}>
+                    {formatChihuahuaTime(new Date(nextToday.date))}
+                    <small className="mt-1.5 block text-[.8rem] text-soft" style={{ letterSpacing: 0 }}>
+                      {todayAppointments.length} {todayAppointments.length === 1 ? 'cita hoy' : 'citas hoy'}
+                    </small>
                   </p>
-                  <p className="truncate text-[11px] text-salon-gray">{nextToday.services.map((s) => s.name).join(', ')}</p>
+                  <p className="text-[.82rem] text-rose">siguiente · hoy</p>
+                  <p className="ui-name truncate">{nextToday.clientName}</p>
+                  <p className="truncate text-[.88rem] text-soft">{nextToday.services.map((s) => s.name).join(', ')}</p>
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-black text-salon-brown">No te quedan citas hoy</p>
-                  <p className="text-[11px] text-salon-gray">Toca para ver la agenda del día</p>
+                  <p className="row-span-2 self-center text-[2.2rem] leading-none tabular-nums">{todayAppointments.length}</p>
+                  <p className="ui-name">No te quedan citas hoy</p>
+                  <p className="text-[.88rem] text-soft">Toca para ver la agenda del día.</p>
                 </>
               )}
-            </div>
-            <span className="text-salon-gray text-lg" aria-hidden="true">›</span>
-          </Link>
-        )}
+            </Link>
+          )}
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-          {/* COLUMNA LATERAL: primero los recordatorios (son una tarea, deben
-              verse sin hacer scroll en el celular) y luego las métricas. */}
-          <aside className="space-y-6 lg:order-2 lg:sticky lg:top-8">
-            {/* RECORDATORIOS — citas de mañana */}
-            {reminders.length > 0 && (
-              <div className="bg-salon-blush/20 border border-salon-pink/30 rounded-3xl p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3 gap-3">
-                  <h2 className="text-xs font-black text-salon-brown uppercase tracking-widest">
-                    Recordatorios para mañana ({reminders.length})
-                  </h2>
-                  {unopenedCount > 0 && (
-                    <button
-                      onClick={openNextReminder}
-                      className="flex items-center gap-2 px-4 py-2 bg-salon-brown text-salon-blush rounded-xl text-[11px] font-black uppercase tracking-wider transition-transform hover:scale-[1.03] active:scale-[0.97] shadow-sm shrink-0"
-                    >
-                      <WhatsAppIcon className="w-3.5 h-3.5" />
-                      Abrir siguiente ({unopenedCount})
-                    </button>
-                  )}
-                </div>
-
-                <p className="text-[10px] text-salon-gray font-bold mb-3">
-                  Se abre WhatsApp con el mensaje listo. Al volver, confirma el envío con &quot;Ya lo envié&quot;
-                  (la app no puede saber por sí sola si el mensaje se mandó).
-                </p>
-
-                <div className="space-y-2">
-                  {reminders.map((r) => {
-                    const opened = openedIds.has(r.id);
-                    return (
-                      <div key={r.id} className={`flex items-center justify-between bg-white rounded-2xl px-4 py-3 border transition-all shadow-sm hover:shadow-md ${r.reminderSent ? 'opacity-50 border-gray-100' : opened ? 'border-salon-olive/40' : 'border-salon-pink/25'}`}>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-black text-salon-brown text-sm truncate">{r.clientName}</span>
-                            <span className="text-[10px] font-black text-salon-terracotta bg-salon-terracotta/10 px-2 py-0.5 rounded-full shrink-0">
-                              {formatChihuahuaTime(new Date(r.date))}
-                            </span>
-                          </div>
-                          <span className="text-salon-gray text-[10px] font-bold truncate block">
-                            {r.services.map(s => s.name).join(', ')}
-                          </span>
-                        </div>
-
-                        {r.reminderSent ? (
-                          // Estado final: enviado. Permite deshacer si se marcó por error.
-                          <div className="flex items-center gap-2 shrink-0 ml-3">
-                            <span className="text-xs text-gray-400 font-bold uppercase">Enviado</span>
-                            <button
-                              onClick={() => undoSent(r.id)}
-                              className="text-[10px] text-salon-gray/70 font-bold uppercase underline hover:text-salon-terracotta"
-                            >
-                              Deshacer
-                            </button>
-                          </div>
-                        ) : opened ? (
-                          // Se abrió WhatsApp: la admin confirma manualmente el envío real.
-                          <div className="flex items-center gap-2 shrink-0 ml-3">
-                            <button
-                              onClick={() => openReminder(r)}
-                              className="text-[10px] text-salon-gray font-bold uppercase underline hover:text-salon-brown"
-                            >
-                              Reabrir
-                            </button>
-                            <button
-                              onClick={() => setReminderSent(r.id, true)}
-                              className="flex items-center gap-1.5 px-3 py-2 bg-salon-olive text-white rounded-xl text-xs font-bold uppercase transition-transform hover:scale-[1.05] active:scale-[0.95] shadow-sm"
-                            >
-                              <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
-                              Ya lo envié
-                            </button>
-                          </div>
-                        ) : (
-                          <button onClick={() => openReminder(r)} className="flex items-center gap-2 px-4 py-2 bg-[#25D366] text-white rounded-xl text-xs font-bold uppercase transition-transform hover:scale-[1.05] active:scale-[0.95] shadow-sm shrink-0 ml-3">
-                            <WhatsAppIcon className="w-3.5 h-3.5" />
-                            Enviar
-                          </button>
-                        )}
+          {/* RECORDATORIOS — citas de mañana */}
+          {reminders.length > 0 && (
+            <section className="mb-[30px]">
+              <header className="mb-3 flex items-center justify-between gap-2.5">
+                <h2 className="ui-sec">recordatorios para mañana</h2>
+                {unopenedCount > 0 && (
+                  <button onClick={openNextReminder} className="ui-btn ui-btn-wa ui-btn-small shrink-0">
+                    <WhatsAppIcon className="h-[18px] w-[18px]" />
+                    abrir siguiente
+                  </button>
+                )}
+              </header>
+              <ul className="ui-ticket px-3.5 py-1.5">
+                {reminders.map((r) => {
+                  const opened = openedIds.has(r.id);
+                  return (
+                    <li key={r.id} className="flex items-center gap-3 border-t border-dashed border-ink/[.14] py-2.5 first:border-t-0">
+                      <div className="min-w-0 flex-1">
+                        <p className={`truncate text-[1.2rem] font-semibold ${r.reminderSent ? 'text-soft' : 'text-ink'}`}>{r.clientName}</p>
+                        <small className="block truncate text-[.82rem] text-soft">
+                          {formatChihuahuaTime(new Date(r.date))} · {r.services.map((s) => s.name).join(', ')}
+                        </small>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <MetricsDashboard layout="rail" />
-          </aside>
+                      {r.reminderSent ? (
+                        // Estado final: enviado. Permite deshacer si se marcó por error.
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="text-[.85rem] text-[#1D5631]">enviado</span>
+                          <button onClick={() => undoSent(r.id)} className="ui-link text-[.85rem]">deshacer</button>
+                        </div>
+                      ) : opened ? (
+                        // Se abrió WhatsApp: la dueña confirma a mano que sí lo mandó.
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button onClick={() => openReminder(r)} className="ui-link text-[.85rem]">reabrir</button>
+                          <button onClick={() => setReminderSent(r.id, true)} className="ui-btn ui-btn-small">ya lo envié</button>
+                        </div>
+                      ) : (
+                        <button onClick={() => openReminder(r)} className="ui-btn ui-btn-wa ui-btn-small shrink-0">
+                          <WhatsAppIcon className="h-[18px] w-[18px]" />
+                          enviar
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="ui-eyebrow mt-2 text-[.8rem]">
+                Se abre WhatsApp con el mensaje listo. Al volver, marca que sí lo mandaste.
+              </p>
+            </section>
+          )}
 
           {/* CITAS */}
-          <section className="min-w-0 lg:order-1">
-            <div className="mb-4 flex gap-1 rounded-2xl border-2 border-salon-gray/10 bg-white/70 p-1" role="tablist">
-              {TABS.map(tab => (
-                <button
-                  key={tab.id}
-                  role="tab"
-                  onClick={() => setFilter(tab.id)}
-                  aria-selected={filter === tab.id}
-                  className={`flex-1 whitespace-nowrap rounded-xl px-2 py-2 text-[11px] font-black uppercase tracking-wider transition-all ${
-                    filter === tab.id ? 'bg-salon-brown text-white shadow-sm' : 'text-salon-gray hover:text-salon-brown'
-                  }`}
-                >
+          <section className="mb-[30px]">
+            <div className="ui-tabs mb-1" role="tablist" aria-label="Qué citas ver">
+              {TABS.map((tab) => (
+                <button key={tab.id} role="tab" onClick={() => setFilter(tab.id)} aria-selected={filter === tab.id}>
                   {tab.label}
-                  <span className="ml-1.5 tabular-nums opacity-60">{appointmentsByTab[tab.id].length}</span>
+                  <span className="ml-1.5 tabular-nums text-soft">{appointmentsByTab[tab.id].length}</span>
                 </button>
               ))}
             </div>
 
-            <p className="mb-3 px-1 text-[10px] font-bold uppercase tracking-wider text-salon-gray">
-              Toca una cita para administrarla en la Agenda
-            </p>
-
             {loading ? (
-              <div className="space-y-3">
+              <div className="mt-4 space-y-2.5">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-[76px] rounded-2xl border-2 border-salon-olive/10 bg-white animate-pulse" />
+                  <div key={i} className="ui-ticket h-[92px] animate-pulse" />
                 ))}
               </div>
             ) : visibleAppointments.length === 0 ? (
-              <div className="text-center py-16 border-2 border-dashed border-salon-gray/20 rounded-3xl">
-                <p className="text-salon-gray font-bold text-sm uppercase">{activeTab.empty}</p>
-              </div>
+              <p className="ui-empty">{activeTab.empty}</p>
             ) : (
-              <div className="space-y-6">
-                {groupedAppointments.map((group) => (
-                  <section key={group.key}>
-                    <div className="mb-2 flex items-baseline justify-between px-1">
-                      <h2 className="text-[11px] font-black uppercase tracking-widest text-salon-brown">
-                        {dayLabel(group.key, new Date(group.items[0].date))}
-                      </h2>
-                      <span className="text-[10px] font-bold text-salon-gray">
-                        {group.items.length} {group.items.length === 1 ? 'cita' : 'citas'}
-                      </span>
-                    </div>
-                    <ul className="overflow-hidden rounded-2xl border-2 border-salon-olive/15 bg-white shadow-sm divide-y divide-salon-olive/10">
-                      {group.items.map((app) => {
-                        const price = getAppointmentAmount(app);
-                        const isFree = isFreeAmount(price);
-                        const start = new Date(app.date);
-                        const minutes = Math.round((new Date(app.endDate).getTime() - start.getTime()) / 60000);
-                        return (
-                          <li key={app.id}>
-                            <Link
-                              href={adminPath(`/calendar?date=${group.key}`)}
-                              className={`flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-salon-bg/60 active:bg-salon-bg ${
-                                app.status === 'CANCELLED' ? 'opacity-60' : ''
-                              }`}
-                            >
-                              <div className="w-14 shrink-0 text-center">
-                                <p className="text-base font-black text-salon-brown tabular-nums leading-tight">
-                                  {formatChihuahuaTime(start)}
-                                </p>
-                                <p className="text-[10px] font-bold text-salon-gray">{minutes} min</p>
-                              </div>
-                              <div className="min-w-0 flex-1 border-l-2 border-salon-terracotta/20 pl-4">
-                                <div className="flex items-center justify-between gap-2">
-                                  <h3 className="truncate font-black text-salon-brown">{app.clientName}</h3>
-                                  {isFree ? (
-                                    <FreeTag className="shrink-0" />
-                                  ) : (
-                                    <SensitiveAmount value={price} className="shrink-0 text-sm font-black text-salon-brown" />
-                                  )}
-                                </div>
-                                <p className="truncate text-[11px] text-salon-gray">
-                                  {app.services.map((s) => s.name).join(', ')}
-                                </p>
-                                <div className="mt-1.5">
-                                  <PaymentBadge
-                                    paymentStatus={(app.paymentStatus as 'PENDING' | 'PARTIAL' | 'PAID') ?? 'PENDING'}
-                                    appStatus={(app.status as 'CONFIRMED' | 'CANCELLED')}
-                                    createdByAdmin={app.createdByAdmin}
-                                    paymentMethod={app.paymentMethod}
-                                    isFree={isFree}
-                                  />
-                                </div>
-                              </div>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                ))}
-              </div>
+              groupedAppointments.map((group) => (
+                <section key={group.key}>
+                  <div className="mx-0.5 mb-2 mt-[22px] flex items-baseline justify-between">
+                    <h2>{dayLabel(group.key, new Date(group.items[0].date))}</h2>
+                    <span className="text-[.82rem] text-soft">
+                      {group.items.length} {group.items.length === 1 ? 'cita' : 'citas'}
+                    </span>
+                  </div>
+                  {group.items.map((app) => {
+                    const price = getAppointmentAmount(app);
+                    const isFree = isFreeAmount(price);
+                    const start = new Date(app.date);
+                    const minutes = Math.round((new Date(app.endDate).getTime() - start.getTime()) / 60000);
+                    const cancelled = app.status === 'CANCELLED';
+                    return (
+                      <Link
+                        key={app.id}
+                        href={adminPath(`/calendar?date=${group.key}`)}
+                        className={`ui-ticket mb-2.5 grid grid-cols-[64px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 p-3.5 ${cancelled ? 'opacity-60' : ''}`}
+                      >
+                        <p className="text-[1.12rem] leading-tight tabular-nums">
+                          {formatChihuahuaTime(start)}
+                          <small className="block text-[.76rem] text-soft">{minutes} min</small>
+                        </p>
+                        <div className="min-w-0">
+                          <h3 className={`ui-name truncate ${cancelled ? 'line-through' : ''}`}>{app.clientName}</h3>
+                          <p className="mb-2 mt-0.5 truncate text-[.86rem] text-soft">
+                            {app.services.map((s) => s.name).join(', ')}
+                          </p>
+                          <PaymentBadge
+                            paymentStatus={(app.paymentStatus as 'PENDING' | 'PARTIAL' | 'PAID') ?? 'PENDING'}
+                            appStatus={app.status as 'CONFIRMED' | 'CANCELLED'}
+                            createdByAdmin={app.createdByAdmin}
+                            paymentMethod={app.paymentMethod}
+                            isFree={isFree}
+                          />
+                        </div>
+                        <div className="text-right">
+                          {isFree ? <FreeTag /> : <SensitiveAmount value={price} className="ui-money" />}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </section>
+              ))
             )}
           </section>
+        </div>
+
+        <div className="lg:sticky lg:top-[90px]">
+          <MetricsDashboard layout="rail" />
         </div>
       </div>
     </main>

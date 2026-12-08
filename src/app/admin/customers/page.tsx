@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import MuralDecorations from "@/components/layout/MuralDecorations";
 import { SensitiveValue } from "@/components/privacy";
 import { formatChihuahuaMonthShort, getChihuahuaParts } from "@/lib/timezone";
 import { useAdminHref } from "@/components/admin/StudioContext";
@@ -54,20 +53,16 @@ export default function CustomersPage() {
   );
 
   return (
-    <main className="min-h-[100dvh] px-4 pt-6 pb-8 sm:px-6 lg:px-10 lg:pt-10 relative bg-salon-bg">
-      <MuralDecorations />
+    <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
 
       <div className="max-w-5xl mx-auto relative z-10">
         <header className="mb-8">
-          <h1 className="font-title text-2xl sm:text-3xl font-black text-salon-brown uppercase tracking-[0.15em] mb-1">
-            Clientas
+          <h1 className="ui-ptitle mt-1.5">
+            clientas
           </h1>
-          <div className="flex items-center gap-3 opacity-70">
-            <div className="h-[2px] w-8 bg-salon-terracotta"></div>
-            <p className="text-xs text-salon-terracotta font-bold tracking-widest uppercase">
+          <p className="ui-eyebrow">
               {customers.length} registradas · {totalVisits} citas
             </p>
-          </div>
         </header>
 
         <div className="mb-5 lg:max-w-md">
@@ -81,7 +76,7 @@ export default function CustomersPage() {
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Buscar por nombre o teléfono..."
-            className="w-full bg-white border-2 border-salon-olive/20 rounded-2xl px-4 py-3.5 text-sm text-salon-brown font-bold placeholder:text-salon-gray/60 placeholder:font-normal focus:outline-none focus:border-salon-olive/60 transition-colors shadow-sm"
+            className="ui-input"
           />
         </div>
 
@@ -90,13 +85,13 @@ export default function CustomersPage() {
             {[...Array(6)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white rounded-2xl border-2 border-salon-olive/10 h-[76px] animate-pulse"
+                className="ui-ticket h-[76px] animate-pulse"
               />
             ))}
           </div>
         ) : customers.length === 0 ? (
-          <div className="text-center py-20 border-2 border-dashed border-salon-gray/20 rounded-3xl">
-            <p className="text-salon-gray font-bold text-sm uppercase">
+          <div className="text-center py-20 border-[1.5px] border-dashed border-salon-gray/20 rounded-[22px]">
+            <p className="text-salon-gray font-medium text-sm lowercase">
               {term.trim() ? "Sin resultados" : "Aún no hay clientas"}
             </p>
           </div>
@@ -108,35 +103,35 @@ export default function CustomersPage() {
                 <li key={customer.id}>
                   <Link
                     href={adminPath(`/customers/${customer.id}`)}
-                    className="flex items-center gap-4 bg-white p-4 rounded-2xl border-2 border-salon-olive/20 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+                    className="ui-ticket flex items-center gap-4 p-4"
                   >
-                    <div className="w-14 h-14 rounded-xl flex flex-col items-center justify-center border-2 border-salon-olive/20 bg-salon-bg text-salon-brown shrink-0">
+                    <div className="w-14 h-14 rounded-xl flex flex-col items-center justify-center border-[1.5px] border-salon-olive/20 bg-salon-bg text-salon-brown shrink-0">
                       {lastVisit ? (
                         <>
-                          <span className="text-[9px] uppercase tracking-wider">
+                          <span className="text-xs lowercase">
                             {formatChihuahuaMonthShort(lastVisit)}
                           </span>
-                          <span className="text-xl font-black">
+                          <span className="text-xl font-semibold">
                             {getChihuahuaParts(lastVisit).day}
                           </span>
                         </>
                       ) : (
-                        <span className="text-[9px] uppercase tracking-wider text-salon-gray font-bold text-center leading-tight">
+                        <span className="text-xs lowercase text-salon-gray font-medium text-center leading-tight">
                           Sin<br />citas
                         </span>
                       )}
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <h2 className="font-black text-salon-brown uppercase tracking-wide truncate">
+                      <h2 className="ui-name truncate">
                         {customer.name}
                       </h2>
                       <div className="flex items-center gap-2 mt-1">
-                        <SensitiveValue className="text-[10px] text-salon-gray font-bold tabular-nums">
+                        <SensitiveValue className="text-xs text-salon-gray font-medium tabular-nums">
                           {customer.maskedPhone}
                         </SensitiveValue>
-                        <span className="text-[10px] text-salon-gray">·</span>
-                        <span className="text-[10px] text-salon-olive font-bold">
+                        <span className="text-xs text-salon-gray">·</span>
+                        <span className="text-xs text-salon-olive font-medium">
                           {customer.visits} {customer.visits === 1 ? "cita" : "citas"}
                         </span>
                       </div>

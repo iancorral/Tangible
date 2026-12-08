@@ -1,21 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import MuralDecorations from "@/components/layout/MuralDecorations";
-import { PrivacyToggle } from "@/components/privacy";
 import NoteCard from "@/components/notes/NoteCard";
 import NoteEditor from "@/components/notes/NoteEditor";
 import { listNotes, updateNote } from "@/components/notes/notesApi";
 import { CalendarIcon, ChecklistIcon } from "@/components/notes/icons";
-import { formatNoteDay, type NoteDTO, type NoteInput, type NoteScheduleInput } from "@/lib/notes";
+import { arrangeBoard, formatNoteDay, type NoteDTO, type NoteInput, type NoteScheduleInput } from "@/lib/notes";
 import { chihuahuaDateKey } from "@/lib/timezone";
 
 type Tab = "NOTES" | "AGENDA" | "ARCHIVE";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "NOTES", label: "Notas" },
-  { id: "AGENDA", label: "Con fecha" },
-  { id: "ARCHIVE", label: "Archivo" },
+  { id: "NOTES", label: "notas" },
+  { id: "AGENDA", label: "con fecha" },
+  { id: "ARCHIVE", label: "archivo" },
 ];
 
 type EditorState =
@@ -24,12 +22,6 @@ type EditorState =
   | null;
 
 type Toast = { message: string; undo?: () => void } | null;
-
-function sortBoard(notes: NoteDTO[]) {
-  return [...notes].sort(
-    (a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt)
-  );
-}
 
 export default function NotesPage() {
   const [tab, setTab] = useState<Tab>("NOTES");
@@ -91,7 +83,7 @@ export default function NotesPage() {
     (note: NoteDTO) => {
       setNotes((prev) => {
         const rest = prev.filter((n) => n.id !== note.id);
-        return belongsToView(note) ? sortBoard([note, ...rest]) : rest;
+        return belongsToView(note) ? [note, ...rest] : rest;
       });
     },
     [belongsToView]
@@ -100,11 +92,11 @@ export default function NotesPage() {
   /** Cambio optimista: se ve al instante y se revierte si el servidor falla. */
   const patchOptimistic = useCallback(
     async (note: NoteDTO, patch: NoteInput, preview: Partial<NoteDTO>) => {
-      setNotes((prev) => sortBoard(prev.map((n) => (n.id === note.id ? { ...n, ...preview } : n))));
+      setNotes((prev) => prev.map((n) => (n.id === note.id ? { ...n, ...preview } : n)));
       try {
         upsert(await updateNote(note.id, patch));
       } catch {
-        setNotes((prev) => sortBoard(prev.map((n) => (n.id === note.id ? note : n))));
+        setNotes((prev) => prev.map((n) => (n.id === note.id ? note : n)));
         showToast({ message: "No se pudo guardar el cambio" });
       }
     },
@@ -144,8 +136,7 @@ export default function NotesPage() {
   };
 
   // ── Vistas derivadas
-  const pinned = useMemo(() => notes.filter((n) => n.pinned), [notes]);
-  const others = useMemo(() => notes.filter((n) => !n.pinned), [notes]);
+  const board = useMemo(() => arrangeBoard(notes), [notes]);
 
   const agenda = useMemo(() => {
     const todayKey = chihuahuaDateKey(new Date());
@@ -173,12 +164,13 @@ export default function NotesPage() {
       schedule: { date: chihuahuaDateKey(new Date()), startTime: null, endTime: null, blocksSchedule: false },
     });
 
-  const renderGrid = (list: NoteDTO[]) => (
-    <div className="columns-2 md:columns-3 xl:columns-4 gap-3">
+  const renderGrid = (list: NoteDTO[], past = false) => (
+    <div className="columns-2 gap-3 [column-width:160px] md:columns-3 xl:columns-4">
       {list.map((note) => (
         <NoteCard
           key={note.id}
           note={note}
+          past={past}
           onOpen={() => setEditor({ mode: "edit", note })}
           onTogglePin={() => togglePin(note)}
           onToggleItem={(itemId) => toggleItem(note, itemId)}
@@ -187,166 +179,139 @@ export default function NotesPage() {
     </div>
   );
 
-  const sectionLabel = (text: string) => (
-    <p className="text-[10px] font-black text-salon-gray uppercase tracking-widest mb-2 px-1">{text}</p>
+  const sectionLabel = (text: string) => <h2 className="ui-eyebrow mb-2 px-0.5">{text}</h2>;
+
+  const pastHeading = (text: string) => (
+    <p className="mb-3 mt-[22px] flex items-center gap-2.5 text-[.86rem] font-medium text-soft after:h-px after:flex-1 after:bg-ink/[.14]">
+      {text}
+    </p>
   );
 
   const emptyState = (title: string, hint: string) => (
-    <div className="text-center py-16 px-6 border-2 border-dashed border-salon-gray/20 rounded-3xl">
-      <p className="text-salon-brown font-black text-sm uppercase tracking-wider">{title}</p>
-      <p className="text-xs text-salon-gray mt-1">{hint}</p>
+    <div className="ui-empty">
+      <p className="text-ink">{title}</p>
+      <p className="mt-1 text-[.88rem]">{hint}</p>
     </div>
   );
 
   const searching = term.trim().length > 0;
 
   return (
-    <main className="min-h-[100dvh] px-4 pt-6 pb-8 sm:px-6 lg:px-10 lg:pt-10 relative bg-salon-bg">
-      <MuralDecorations />
+    <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
+      <h1 className="ui-ptitle mt-1.5">notas</h1>
+      <p className="ui-eyebrow mb-3.5">pendientes, compras y recordatorios</p>
 
-      <div className="max-w-6xl mx-auto relative z-10">
-        <header className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-title text-2xl sm:text-3xl font-black text-salon-brown uppercase tracking-[0.15em] mb-1">
-              Notas
-            </h1>
-            <div className="flex items-center gap-3 opacity-70">
-              <div className="h-[2px] w-8 bg-salon-terracotta" />
-              <p className="text-xs text-salon-terracotta font-bold tracking-widest uppercase">
-                Pendientes, ideas y recordatorios
-              </p>
-            </div>
-          </div>
-          <PrivacyToggle />
-        </header>
-
-        {/* Captura rápida */}
-        <div className="flex items-center gap-1 bg-white border-2 border-salon-pink/30 rounded-2xl shadow-sm mb-5 pr-2">
-          <button
-            type="button"
-            onClick={() => setEditor({ mode: "new" })}
-            className="flex-1 text-left px-4 py-3.5 text-sm text-salon-gray/80 font-medium"
-          >
-            Escribe una nota…
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditor({ mode: "new", checklist: true })}
-            aria-label="Nueva lista de pendientes"
-            title="Nueva lista"
-            className="p-2.5 rounded-full text-salon-gray hover:text-salon-olive hover:bg-salon-olive/10 transition-colors"
-          >
-            <ChecklistIcon className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={newDatedNote}
-            aria-label="Nueva nota con fecha"
-            title="Nota con fecha"
-            className="p-2.5 rounded-full text-salon-gray hover:text-salon-terracotta hover:bg-salon-terracotta/10 transition-colors"
-          >
-            <CalendarIcon className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Pestañas + búsqueda */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
-          <div className="flex bg-white/70 border-2 border-salon-gray/10 rounded-2xl p-1" role="tablist">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
-                  tab === t.id ? "bg-salon-brown text-white shadow-sm" : "text-salon-gray hover:text-salon-brown"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <label htmlFor="note-search" className="sr-only">Buscar en notas</label>
-          <input
-            id="note-search"
-            type="search"
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder="Buscar…"
-            className="flex-1 bg-white border-2 border-salon-gray/10 rounded-2xl px-4 py-2.5 text-sm text-salon-brown font-bold placeholder:text-salon-gray/60 placeholder:font-normal focus:outline-none focus:border-salon-olive/50 transition-colors"
-          />
-        </div>
-
-        {loading ? (
-          <div className="columns-2 md:columns-3 xl:columns-4 gap-3">
-            {[120, 80, 160, 96, 140, 72].map((h, i) => (
-              <div key={i} className="break-inside-avoid mb-3 rounded-2xl bg-white border-2 border-salon-gray/10 animate-pulse" style={{ height: h }} />
-            ))}
-          </div>
-        ) : loadError ? (
-          emptyState("No se pudieron cargar las notas", "Revisa tu conexión y vuelve a intentarlo.")
-        ) : tab === "NOTES" ? (
-          notes.length === 0 ? (
-            searching
-              ? emptyState("Sin resultados", "Prueba con otra palabra.")
-              : emptyState("Aún no hay notas", "Anota el tianguis, la fisio o lo que necesites recordar.")
-          ) : (
-            <div className="space-y-6">
-              {pinned.length > 0 && (
-                <section>
-                  {sectionLabel("Fijadas")}
-                  {renderGrid(pinned)}
-                </section>
-              )}
-              {others.length > 0 && (
-                <section>
-                  {pinned.length > 0 && sectionLabel("Otras")}
-                  {renderGrid(others)}
-                </section>
-              )}
-            </div>
-          )
-        ) : tab === "AGENDA" ? (
-          agenda.upcoming.length === 0 && agenda.pastCount === 0 ? (
-            emptyState("Nada con fecha", "Agrega una fecha a una nota para verla aquí y en el calendario.")
-          ) : (
-            <div className="space-y-6">
-              {agenda.upcoming.length === 0 && emptyState("Nada próximo", "Las notas con fecha pasada están abajo.")}
-              {agenda.upcoming.map(([key, list]) => (
-                <section key={key}>
-                  {sectionLabel(formatNoteDay(list[0].startAt!))}
-                  {renderGrid(list)}
-                </section>
-              ))}
-              {agenda.pastCount > 0 && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setShowPast((v) => !v)}
-                    className="w-full text-[10px] font-black uppercase tracking-widest text-salon-gray border border-dashed border-salon-gray/30 rounded-xl px-3 py-2 hover:bg-white/60 transition-all"
-                  >
-                    {showPast ? "Ocultar pasadas" : `Ver pasadas (${agenda.pastCount})`}
-                  </button>
-                  {showPast && (
-                    <div className="space-y-6 mt-4 opacity-80">
-                      {agenda.past.map(([key, list]) => (
-                        <section key={key}>
-                          {sectionLabel(formatNoteDay(list[0].startAt!))}
-                          {renderGrid(list)}
-                        </section>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )
-        ) : notes.length === 0 ? (
-          emptyState(searching ? "Sin resultados" : "Archivo vacío", "Las notas que archives quedan guardadas aquí.")
-        ) : (
-          renderGrid(notes)
-        )}
+      {/* Captura rápida */}
+      <div className="flex min-h-[52px] items-center gap-1 rounded-[14px] bg-paper pr-1.5 shadow-[inset_0_0_0_1.5px_rgb(42_36_33/.14)]">
+        <button type="button" onClick={() => setEditor({ mode: "new" })} className="min-h-[48px] flex-1 px-3.5 text-left text-soft">
+          Escribe una nota…
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditor({ mode: "new", checklist: true })}
+          aria-label="Nueva lista de pendientes"
+          title="Nueva lista"
+          className="ui-iconbtn text-soft"
+        >
+          <ChecklistIcon className="h-[22px] w-[22px]" />
+        </button>
+        <button type="button" onClick={newDatedNote} aria-label="Nueva nota con fecha" title="Nota con fecha" className="ui-iconbtn text-soft">
+          <CalendarIcon className="h-[22px] w-[22px]" />
+        </button>
       </div>
+
+      {/* Pestañas + búsqueda */}
+      <div className="mb-4 mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="ui-tabs" role="tablist" aria-label="Qué notas ver">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <label htmlFor="note-search" className="sr-only">Buscar en notas</label>
+        <input
+          id="note-search"
+          type="search"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="buscar…"
+          className="ui-input min-h-[44px] flex-1 bg-paper sm:max-w-xs"
+        />
+      </div>
+
+      {loading ? (
+        <div className="columns-2 gap-3 md:columns-3 xl:columns-4">
+          {[120, 80, 160, 96, 140, 72].map((h, i) => (
+            <div key={i} className="ui-ticket mb-3 animate-pulse break-inside-avoid" style={{ height: h }} />
+          ))}
+        </div>
+      ) : loadError ? (
+        emptyState("No se pudieron cargar las notas", "Revisa tu conexión y vuelve a intentarlo.")
+      ) : tab === "NOTES" ? (
+        notes.length === 0 ? (
+          searching
+            ? emptyState("Sin resultados", "Prueba con otra palabra.")
+            : emptyState("Aún no hay notas", "Anota el tianguis, la fisio o lo que necesites recordar.")
+        ) : (
+          <div>
+            {board.pinned.length > 0 && (
+              <section className="mb-4">
+                {sectionLabel("fijadas")}
+                {renderGrid(board.pinned)}
+              </section>
+            )}
+            {board.others.length > 0 && (
+              <section>
+                {board.pinned.length > 0 && sectionLabel("las demás")}
+                {renderGrid(board.others)}
+              </section>
+            )}
+            {/* Las que ya pasaron se van al final, en gris, para no confundirlas con lo que viene. */}
+            {board.past.length > 0 && (
+              <section data-testid="notes-past">
+                {pastHeading("ya pasaron")}
+                {renderGrid(board.past, true)}
+              </section>
+            )}
+          </div>
+        )
+      ) : tab === "AGENDA" ? (
+        agenda.upcoming.length === 0 && agenda.pastCount === 0 ? (
+          emptyState("Nada con fecha", "Agrega una fecha a una nota para verla aquí y en el calendario.")
+        ) : (
+          <div className="space-y-5">
+            {agenda.upcoming.length === 0 && emptyState("Nada próximo", "Las notas que ya pasaron están abajo.")}
+            {agenda.upcoming.map(([key, list]) => (
+              <section key={key}>
+                {sectionLabel(formatNoteDay(list[0].startAt!))}
+                {renderGrid(list)}
+              </section>
+            ))}
+            {agenda.pastCount > 0 && (
+              <div>
+                <button type="button" onClick={() => setShowPast((v) => !v)} className="ui-link">
+                  {showPast ? "ocultar las que ya pasaron" : `ver las que ya pasaron (${agenda.pastCount})`}
+                </button>
+                {showPast && (
+                  <div className="mt-3 space-y-5">
+                    {agenda.past.map(([key, list]) => (
+                      <section key={key}>
+                        {sectionLabel(formatNoteDay(list[0].startAt!))}
+                        {renderGrid(list, true)}
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      ) : notes.length === 0 ? (
+        emptyState(searching ? "Sin resultados" : "Archivo vacío", "Las notas que archives quedan guardadas aquí.")
+      ) : (
+        renderGrid(notes)
+      )}
 
       {editor && (
         <NoteEditor
@@ -363,16 +328,12 @@ export default function NotesPage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 lg:translate-x-0 lg:left-auto lg:right-8 z-50 flex items-center gap-4 bg-salon-brown text-white rounded-2xl pl-5 pr-3 py-3 shadow-xl text-xs font-bold"
+          className="fixed bottom-[calc(72px+22px+env(safe-area-inset-bottom))] left-1/2 z-50 flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-3 rounded-xl bg-ink py-2.5 pl-[18px] pr-2 text-[.9rem] text-paper lg:bottom-6"
         >
           <span>{toast.message}</span>
           {toast.undo && (
-            <button
-              type="button"
-              onClick={toast.undo}
-              className="px-3 py-1 rounded-lg text-salon-blush font-black uppercase tracking-wider hover:bg-white/10"
-            >
-              Deshacer
+            <button type="button" onClick={toast.undo} className="min-h-[40px] rounded-lg px-3 text-petal underline underline-offset-4">
+              deshacer
             </button>
           )}
         </div>

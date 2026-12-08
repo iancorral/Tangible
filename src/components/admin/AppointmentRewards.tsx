@@ -126,26 +126,24 @@ export default function AppointmentRewards({ appointmentId, onFinalPriceChange }
   const { program, stamps, stampGranted, redemption, blocker } = state;
 
   return (
-    <div className="bg-salon-blush/20 border-2 border-salon-pink/40 rounded-2xl px-4 py-3">
+    <div className="rounded-[14px] bg-petal px-3.5 py-3">
       <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="text-[10px] font-black text-salon-brown uppercase tracking-widest">
-          Recompensas
-        </p>
+        <p className="text-ink">tarjeta de sellos</p>
         {state.customer && (
-          <span className="text-[10px] font-black text-salon-gray tabular-nums">
+          <span className="text-[.85rem] text-soft tabular-nums">
             {stamps} / {program.stampsRequired} sellos
           </span>
         )}
       </div>
 
       {blocker === "NO_CUSTOMER" ? (
-        <p className="text-[10px] text-salon-terracotta font-bold leading-relaxed">
+        <p className="text-[.88rem] leading-relaxed text-rose">
           {BLOCKER_NOTES.NO_CUSTOMER}
         </p>
       ) : (
         <>
           <div
-            className="flex items-center gap-1 mb-2.5"
+            className="flex items-center gap-1.5 mb-2.5"
             role="img"
             aria-label={`${stamps} de ${program.stampsRequired} sellos`}
           >
@@ -153,15 +151,15 @@ export default function AppointmentRewards({ appointmentId, onFinalPriceChange }
               <span
                 key={i}
                 aria-hidden="true"
-                className={`w-2.5 h-2.5 rounded-full ${
-                  i < stamps ? "bg-salon-brown" : "bg-salon-brown/15"
+                className={`h-3.5 w-3.5 rounded-full ${
+                  i < stamps ? "bg-polish" : "shadow-[inset_0_0_0_1.5px_rgb(42_36_33/.25)]"
                 }`}
               />
             ))}
           </div>
 
           {redemption ? (
-            <p className="text-[11px] font-bold text-salon-olive leading-relaxed">
+            <p className="leading-relaxed text-[#1D5631]">
               Recompensa aplicada
               {redemption.amountApplied != null && (
                 <> · −{formatCurrency(redemption.amountApplied)}</>
@@ -170,7 +168,7 @@ export default function AppointmentRewards({ appointmentId, onFinalPriceChange }
           ) : (
             <>
               {blocker ? (
-                <p className="text-[10px] text-salon-gray font-medium leading-relaxed">
+                <p className="text-[.88rem] leading-relaxed text-soft">
                   {BLOCKER_NOTES[blocker]}
                 </p>
               ) : (
@@ -178,18 +176,14 @@ export default function AppointmentRewards({ appointmentId, onFinalPriceChange }
                   type="button"
                   onClick={toggleStamp}
                   disabled={busy}
-                  className={`w-full py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-40 ${
-                    stampGranted
-                      ? "bg-white text-salon-gray border-2 border-salon-gray/25 hover:border-salon-terracotta hover:text-salon-terracotta"
-                      : "bg-salon-brown text-salon-blush hover:bg-salon-brown/90"
-                  }`}
+                  className={`ui-btn ui-btn-small ui-btn-block ${stampGranted ? "ui-btn-soft" : ""}`}
                 >
                   {stampGranted ? "Quitar el sello de esta cita" : "Dar sello por esta cita"}
                 </button>
               )}
 
               {!blocker && !stampGranted && !state.ready && (
-                <p className="text-[10px] text-salon-gray font-medium mt-2 leading-relaxed text-center">
+                <p className="mt-2 text-[.82rem] leading-relaxed text-soft">
                   Hoy, al acercar su celular al sticker, le cae el sello. Si se le olvida, se suma al guardar la cita como pagada.
                 </p>
               )}
@@ -199,14 +193,14 @@ export default function AppointmentRewards({ appointmentId, onFinalPriceChange }
                   type="button"
                   onClick={redeem}
                   disabled={busy}
-                  className="w-full mt-2 py-2.5 rounded-xl bg-salon-terracotta text-white text-[10px] font-black uppercase tracking-widest transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:hover:scale-100"
+                  className="ui-btn ui-btn-rose ui-btn-small ui-btn-block mt-2"
                 >
                   Canjear recompensa · −{formatCurrency(state.previewDiscount)}
                 </button>
               )}
 
               {state.ready && stampGranted && (
-                <p className="text-[10px] text-salon-gray font-medium mt-2 leading-relaxed">
+                <p className="mt-2 text-[.82rem] leading-relaxed text-soft">
                   Tiene la tarjeta llena. Quita el sello de esta cita para poder canjear
                   aquí mismo.
                 </p>
@@ -220,16 +214,16 @@ export default function AppointmentRewards({ appointmentId, onFinalPriceChange }
           Se puede volver a activar aunque ya esté activada: cambia de
           teléfono, borra cookies, o simplemente no alcanzó a escanear. */}
       {state.customer && (
-        <div className="mt-3 pt-3 border-t border-salon-brown/10">
+        <div className="mt-3 border-t border-dashed border-ink/[.14] pt-3">
           {state.enrolled && (
-            <p className="text-[10px] text-salon-olive font-bold mb-2 text-center">
+            <p className="mb-2 text-[.85rem] text-[#1D5631]">
               Ya tiene su tarjeta activada
             </p>
           )}
           <button
             type="button"
             onClick={() => setActivating(true)}
-            className="w-full py-2.5 rounded-xl border-2 border-salon-brown/25 text-salon-brown text-[10px] font-black uppercase tracking-widest transition-colors hover:bg-salon-brown/5"
+            className="ui-btn ui-btn-soft ui-btn-small ui-btn-block"
           >
             {state.enrolled ? "Activar en otro teléfono" : "Activar su tarjeta digital"}
           </button>
@@ -246,7 +240,7 @@ export default function AppointmentRewards({ appointmentId, onFinalPriceChange }
       )}
 
       {error && (
-        <p role="alert" className="text-[10px] text-salon-terracotta font-bold mt-2">
+        <p role="alert" className="mt-2 text-[.88rem] text-rose">
           {error}
         </p>
       )}

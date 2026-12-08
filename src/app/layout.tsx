@@ -1,6 +1,7 @@
 // src/app/layout.tsx
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { poppins } from "./fonts";
 
 // Tipografía: la base (Century Gothic) se aplica a toda la interfaz vía
 // fontFamily.sans en tailwind.config.js; la marca y los títulos principales de
@@ -49,7 +50,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang="es" className={poppins.variable}>
       <body className="antialiased">
         {children}
       </body>

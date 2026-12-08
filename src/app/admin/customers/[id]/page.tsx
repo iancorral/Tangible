@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import MuralDecorations from "@/components/layout/MuralDecorations";
 import { useAdminHref, useStudio } from "@/components/admin/StudioContext";
 import ActivateCardDialog from "@/components/admin/ActivateCardDialog";
 import PaymentBadge from "@/components/admin/PaymentBadge";
@@ -188,8 +187,8 @@ export default function CustomerDetailPage() {
 
   if (loading) {
     return (
-      <main className="min-h-[100dvh] p-6 md:p-10 bg-salon-bg">
-        <p className="text-center py-20 text-salon-gray animate-pulse font-bold text-xs uppercase tracking-widest">
+      <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
+        <p className="text-center py-20 text-salon-gray animate-pulse font-medium text-[13px] lowercase">
           Cargando clienta...
         </p>
       </main>
@@ -198,14 +197,14 @@ export default function CustomerDetailPage() {
 
   if (notFound || !customer || !stats) {
     return (
-      <main className="min-h-[100dvh] p-6 md:p-10 bg-salon-bg">
+      <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
         <div className="max-w-2xl mx-auto text-center py-20">
-          <p className="text-salon-gray font-bold text-sm uppercase mb-4">
+          <p className="text-salon-gray font-medium text-sm lowercase mb-4">
             Clienta no encontrada
           </p>
           <Link
             href={adminPath("/customers")}
-            className="text-xs text-salon-terracotta font-bold uppercase tracking-wider underline"
+            className="text-[13px] text-salon-terracotta font-medium lowercase underline"
           >
             Volver a Clientas
           </Link>
@@ -215,75 +214,71 @@ export default function CustomerDetailPage() {
   }
 
   return (
-    <main className="min-h-[100dvh] p-6 md:p-10 relative bg-salon-bg">
-      <MuralDecorations />
+    <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
 
       <div className="max-w-2xl mx-auto relative z-10">
         <header className="mb-8">
           <Link
             href={adminPath("/customers")}
-            className="text-xs text-salon-gray font-bold uppercase tracking-wider hover:text-salon-brown mb-4 block"
+            className="text-[13px] text-salon-gray font-medium lowercase hover:text-salon-brown mb-4 block"
           >
             ← Volver a Clientas
           </Link>
-          <h1 className="font-title text-2xl sm:text-3xl font-black text-salon-brown uppercase tracking-[0.15em] mb-1">
+          <h1 className="ui-name mt-1.5 text-[1.9rem]">
             {customer.name}
           </h1>
-          <div className="flex items-center gap-3 opacity-70">
-            <div className="h-[2px] w-8 bg-salon-terracotta"></div>
-            <p className="text-xs text-salon-terracotta font-bold tracking-widest uppercase">
+          <p className="ui-eyebrow">
               Ficha de clienta
             </p>
-          </div>
         </header>
 
         <div className="grid grid-cols-3 gap-3 mb-6">
-          <div className="bg-white rounded-3xl border-2 border-salon-olive/20 p-4 shadow-sm">
-            <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">
+          <div className="ui-ticket p-4">
+            <p className="ui-eyebrow mb-1">
               Citas
             </p>
-            <p className="text-2xl font-black text-salon-olive tabular-nums">{stats.visits}</p>
+            <p className="text-2xl font-semibold text-salon-olive tabular-nums">{stats.visits}</p>
             {stats.cancelled > 0 && (
-              <p className="text-[10px] text-salon-gray mt-1 font-medium">
+              <p className="text-xs text-salon-gray mt-1 font-medium">
                 {stats.cancelled} cancelada{stats.cancelled !== 1 ? "s" : ""}
               </p>
             )}
           </div>
 
-          <div className="bg-white rounded-3xl border-2 border-salon-brown/20 p-4 shadow-sm">
-            <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">
+          <div className="ui-ticket p-4">
+            <p className="ui-eyebrow mb-1">
               Total
             </p>
             <SensitiveAmount
               value={stats.totalSpent}
-              className="block text-2xl font-black text-salon-brown"
+              className="block text-2xl font-semibold text-salon-brown"
             />
           </div>
 
-          <div className="bg-white rounded-3xl border-2 border-salon-lavender/30 p-4 shadow-sm">
-            <p className="text-[10px] uppercase tracking-wider text-salon-gray font-bold mb-1">
+          <div className="ui-ticket p-4">
+            <p className="ui-eyebrow mb-1">
               Última
             </p>
             {stats.lastVisit ? (
-              <p className="text-sm font-black text-salon-lavender leading-tight">
+              <p className="text-sm font-semibold text-salon-lavender leading-tight">
                 {getChihuahuaParts(new Date(stats.lastVisit)).day}{" "}
                 {formatChihuahuaMonthShort(new Date(stats.lastVisit))}
               </p>
             ) : (
-              <p className="text-sm text-salon-gray font-bold">—</p>
+              <p className="text-sm text-salon-gray font-medium">—</p>
             )}
           </div>
         </div>
 
         {/* TARJETA DE SELLOS */}
         {features.rewards && (
-          <div className="flex items-center gap-3 bg-white rounded-2xl border-2 border-salon-pink/40 shadow-sm px-5 py-4 mb-6">
+          <div className="ui-ticket flex items-center gap-3 px-5 py-4 mb-6">
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-black text-salon-brown uppercase tracking-widest">
+              <p className="text-xs font-semibold text-salon-brown lowercase">
                 Tarjeta de sellos
               </p>
               <p
-                className={`text-xs font-bold mt-0.5 ${
+                className={`text-[13px] font-medium mt-0.5 ${
                   customer.joinedAt ? "text-salon-olive" : "text-salon-gray"
                 }`}
               >
@@ -293,9 +288,9 @@ export default function CustomerDetailPage() {
             <button
               type="button"
               onClick={() => setActivating(true)}
-              className={`shrink-0 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors ${
+              className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-semibold lowercase transition-colors ${
                 customer.joinedAt
-                  ? "border-2 border-salon-brown/20 text-salon-brown hover:bg-salon-brown/5"
+                  ? "border-[1.5px] border-salon-brown/20 text-salon-brown hover:bg-salon-brown/5"
                   : "bg-salon-brown text-salon-blush hover:bg-salon-brown/90"
               }`}
             >
@@ -320,9 +315,9 @@ export default function CustomerDetailPage() {
         {/* DATOS EDITABLES */}
         <form
           onSubmit={save}
-          className="bg-white rounded-2xl border-2 border-salon-olive/20 shadow-sm p-5 mb-8"
+          className="ui-ticket p-5 mb-8"
         >
-          <h2 className="text-xs font-black text-salon-olive uppercase tracking-widest mb-4">
+          <h2 className="text-[13px] font-semibold text-salon-olive lowercase mb-4">
             Información
           </h2>
 
@@ -330,7 +325,7 @@ export default function CustomerDetailPage() {
             <div>
               <label
                 htmlFor="customer-name"
-                className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                className="ui-label"
               >
                 Nombre
               </label>
@@ -341,14 +336,14 @@ export default function CustomerDetailPage() {
                 onChange={(e) => setName(e.target.value)}
                 required
                 maxLength={100}
-                className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm text-salon-brown font-bold focus:outline-none focus:border-salon-olive/60 transition-colors"
+                className="ui-input"
               />
             </div>
 
             <div>
               <label
                 htmlFor="customer-phone"
-                className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                className="ui-label"
               >
                 Teléfono
               </label>
@@ -365,9 +360,9 @@ export default function CustomerDetailPage() {
                 maxLength={20}
                 aria-invalid={conflict !== null}
                 aria-describedby={conflict ? "phone-conflict" : undefined}
-                className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm text-salon-brown font-bold tabular-nums focus:outline-none focus:border-salon-olive/60 transition-colors"
+                className="ui-input tabular-nums"
               />
-              <p className="text-[10px] text-salon-gray mt-1.5 leading-relaxed">
+              <p className="text-xs text-salon-gray mt-1.5 leading-relaxed">
                 Es la identidad de la clienta: las citas nuevas se enlazan con este número.
               </p>
             </div>
@@ -375,7 +370,7 @@ export default function CustomerDetailPage() {
             <div>
               <label
                 htmlFor="customer-notes"
-                className="block text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1.5"
+                className="ui-label"
               >
                 Notas
               </label>
@@ -386,7 +381,7 @@ export default function CustomerDetailPage() {
                 maxLength={500}
                 rows={3}
                 placeholder="Alergias, preferencias, lo que quieras recordar..."
-                className="w-full bg-salon-bg border-2 border-salon-olive/20 rounded-xl px-3 py-2.5 text-sm text-salon-brown placeholder:text-salon-gray/60 focus:outline-none focus:border-salon-olive/60 transition-colors resize-none"
+                className="ui-input"
               />
             </div>
           </div>
@@ -395,16 +390,16 @@ export default function CustomerDetailPage() {
             <div
               id="phone-conflict"
               role="alert"
-              className="mt-5 bg-salon-terracotta/5 border-2 border-salon-terracotta/40 rounded-2xl p-4"
+              className="mt-5 bg-salon-terracotta/5 border-[1.5px] border-salon-terracotta/40 rounded-2xl p-4"
             >
-              <p className="text-[10px] font-black text-salon-terracotta uppercase tracking-widest mb-2">
+              <p className="text-xs font-semibold text-salon-terracotta lowercase mb-2">
                 Teléfono duplicado · no se guardó nada
               </p>
-              <p className="text-xs text-salon-brown leading-relaxed mb-3">
+              <p className="text-[13px] text-salon-brown leading-relaxed mb-3">
                 Ese número ya es de <strong>{conflict.name}</strong>, con {conflict.visits}{" "}
                 {conflict.visits === 1 ? "cita" : "citas"}.
               </p>
-              <p className="text-[11px] text-salon-gray leading-relaxed mb-4">
+              <p className="text-[13px] text-salon-gray leading-relaxed mb-4">
                 Si es la misma persona, une las dos fichas: sus citas pasan a esta ficha y cada
                 una conserva el nombre con el que se agendó. La otra ficha se elimina. Si son dos
                 personas distintas, corrige el teléfono.
@@ -414,13 +409,13 @@ export default function CustomerDetailPage() {
                   type="button"
                   onClick={merge}
                   disabled={merging}
-                  className="px-4 py-2.5 bg-salon-terracotta text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-transform hover:scale-[1.03] active:scale-[0.97] disabled:opacity-50 disabled:hover:scale-100"
+                  className="px-4 py-2.5 bg-salon-terracotta text-white rounded-xl text-xs font-semibold lowercase transition-transform hover:scale-[1.03] active:scale-[0.97] disabled:opacity-50 disabled:hover:scale-100"
                 >
                   {merging ? "Uniendo..." : "Unir las dos fichas"}
                 </button>
                 <Link
                   href={adminPath(`/customers/${conflict.id}`)}
-                  className="px-4 py-2.5 border-2 border-salon-gray/30 rounded-xl text-[10px] font-black uppercase tracking-widest text-salon-gray hover:text-salon-brown transition-colors"
+                  className="ui-btn ui-btn-soft ui-btn-small"
                 >
                   Ver la otra ficha
                 </Link>
@@ -432,7 +427,7 @@ export default function CustomerDetailPage() {
             <button
               type="submit"
               disabled={saving || merging}
-              className="px-6 py-3 bg-salon-brown text-salon-blush rounded-xl text-[10px] font-black uppercase tracking-widest transition-transform hover:scale-[1.03] active:scale-[0.97] disabled:opacity-50 disabled:hover:scale-100"
+              className="ui-btn ui-btn-small disabled:opacity-50 disabled:hover:scale-100"
             >
               {saving ? "Guardando..." : "Guardar"}
             </button>
@@ -440,7 +435,7 @@ export default function CustomerDetailPage() {
             <p
               role="status"
               aria-live="polite"
-              className={`text-[10px] font-bold uppercase tracking-wider ${
+              className={`text-xs font-medium lowercase ${
                 status?.kind === "error" ? "text-salon-terracotta" : "text-salon-olive"
               }`}
             >
@@ -450,16 +445,16 @@ export default function CustomerDetailPage() {
         </form>
 
         {/* HISTORIAL */}
-        <h2 className="text-xs font-black text-salon-olive uppercase tracking-widest mb-3">
+        <h2 className="text-[13px] font-semibold text-salon-olive lowercase mb-3">
           Historial de citas
         </h2>
-        <p className="text-[10px] text-salon-gray font-bold uppercase tracking-wider mb-3">
+        <p className="text-xs text-salon-gray font-medium lowercase mb-3">
           Cada cita guarda el nombre con el que se agendó ese día
         </p>
 
         {appointments.length === 0 ? (
-          <div className="text-center py-16 border-2 border-dashed border-salon-gray/20 rounded-3xl">
-            <p className="text-salon-gray font-bold text-sm uppercase">Sin citas registradas</p>
+          <div className="ui-empty">
+            <p className="text-salon-gray font-medium text-sm lowercase">Sin citas registradas</p>
           </div>
         ) : (
           <ul className="space-y-3">
@@ -473,20 +468,20 @@ export default function CustomerDetailPage() {
                 <li key={appointment.id}>
                   <Link
                     href={adminPath(`/calendar?date=${chihuahuaDateKey(date)}`)}
-                    className={`flex items-center gap-4 bg-white p-4 rounded-2xl border-2 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all ${
+                    className={`flex items-center gap-4 bg-white p-4 rounded-2xl border-[1.5px] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all ${
                       isCancelled ? "border-gray-100 opacity-60" : "border-salon-olive/20"
                     }`}
                   >
-                    <div className="w-14 h-14 rounded-xl flex flex-col items-center justify-center font-bold border-2 border-salon-olive/20 bg-salon-bg text-salon-brown shrink-0">
-                      <span className="text-[9px] uppercase tracking-wider">
+                    <div className="w-14 h-14 rounded-xl flex flex-col items-center justify-center font-medium border-[1.5px] border-salon-olive/20 bg-salon-bg text-salon-brown shrink-0">
+                      <span className="text-xs lowercase">
                         {formatChihuahuaMonthShort(date)}
                       </span>
-                      <span className="text-xl font-black">{getChihuahuaParts(date).day}</span>
+                      <span className="text-xl font-semibold">{getChihuahuaParts(date).day}</span>
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] text-salon-terracotta font-bold">
+                        <span className="text-xs text-salon-terracotta font-medium">
                           {formatChihuahuaTime(date)}
                         </span>
                         {isFree ? (
@@ -494,15 +489,15 @@ export default function CustomerDetailPage() {
                         ) : (
                           <SensitiveAmount
                             value={price}
-                            className="text-sm font-black text-salon-brown shrink-0"
+                            className="text-sm font-semibold text-salon-brown shrink-0"
                           />
                         )}
                       </div>
-                      <p className="text-[10px] text-salon-gray font-bold truncate mt-0.5">
+                      <p className="text-xs text-salon-gray font-medium truncate mt-0.5">
                         {appointment.services.map((s) => s.name).join(", ")}
                       </p>
                       {appointment.clientName.trim() !== customer.name && (
-                        <p className="text-[10px] text-salon-gray/70 truncate mt-0.5 italic">
+                        <p className="text-xs text-salon-gray/70 truncate mt-0.5 italic">
                           Agendada como {appointment.clientName.trim()}
                         </p>
                       )}

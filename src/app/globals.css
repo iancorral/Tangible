@@ -44,19 +44,61 @@
 }
 
 :root {
-  --color-salon-bg: #FAF7F2;
-  --color-salon-brown: #2C1F0E;
-  --color-salon-black: #1a1a1a;
-  --color-salon-lavender: #D4609C;
-  --color-salon-blush: #F3C6D3;
-  --color-salon-olive: #6B8A2A;
-  --color-salon-terracotta: #C4522A;
-  --color-salon-gray: #7A746C;
+  /* Canales RGB: Tailwind arma cada color con rgb(var(--c-…) / opacidad).
+     Estos son los del sitio público; el panel los cambia abajo. */
+  --c-bg: 250 247 242;
+  --c-brown: 44 31 14;
+  --c-black: 26 26 26;
+  --c-lavender: 212 96 156;
+  --c-blush: 243 198 211;
+  --c-mustard-50: 251 244 222;
+  --c-mustard-100: 246 234 198;
+  --c-mustard-200: 234 217 163;
+  --c-mustard-400: 217 180 86;
+  --c-mustard-700: 125 94 20;
+  --c-olive: 107 113 53;
+  --c-terracotta: 196 82 42;
+  --c-gray: 122 116 108;
+  --c-pink: 196 120 154;
+  --c-paper: 255 255 255;
+  --c-ink: 42 36 33;
+  --c-soft: 107 93 84;
+  --c-rose: 142 69 96;
+  --c-polish: 222 107 125;
+  --c-petal: 244 218 219;
+  --font-ui: "Century Gothic", CenturyGothic, Questrial, ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Boston Angel", "Century Gothic", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Panel del estudio (maqueta H): mismos nombres de color, valores nuevos.
+   Va en body para que también lo tomen las ventanas que se abren en portal. */
+body:has(.panel) {
+  --c-bg: 251 247 243;
+  --c-brown: 42 36 33;
+  --c-black: 42 36 33;
+  --c-gray: 107 93 84;
+  --c-olive: 42 36 33;
+  --c-terracotta: 142 69 96;
+  --c-lavender: 142 69 96;
+  --c-pink: 222 107 125;
+  --c-blush: 244 218 219;
+  --c-mustard-50: 252 239 203;
+  --c-mustard-100: 249 229 174;
+  --c-mustard-200: 240 211 130;
+  --c-mustard-400: 233 168 37;
+  --c-mustard-700: 107 75 8;
+  --c-paper: 255 253 249;
+  --font-ui: var(--font-poppins), system-ui, sans-serif;
+  --font-title: var(--font-poppins), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+body:has(.panel)::before { display: none; }
+
 body {
-  background-color: var(--color-salon-bg);
-  color: var(--color-salon-brown);
+  background-color: rgb(var(--c-bg));
+  color: rgb(var(--c-brown));
+  font-family: var(--font-ui);
   overflow-x: hidden;
   position: relative;
 }
@@ -205,3 +247,100 @@ a, button, [role="button"], label, summary { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   [class*="animate-[sheetUp"] { animation: none !important; }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Piezas del panel (maqueta H). Solo se usan dentro de .panel.
+   Etiquetas y títulos en minúsculas; montos con números tabulares.
+   ───────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .panel :focus-visible { outline: 2px solid rgb(var(--c-rose)); outline-offset: 3px; }
+
+  /* Botones */
+  .ui-btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-[48px] px-[18px] rounded-[14px] bg-ink text-paper text-[15px] whitespace-nowrap no-underline cursor-pointer transition-[filter,opacity] disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .ui-btn:not(:disabled):hover { filter: brightness(1.12); }
+  .ui-btn-soft { @apply bg-paper text-ink; box-shadow: inset 0 0 0 1.5px rgb(var(--c-ink) / .14); }
+  .ui-btn-soft:not(:disabled):hover { filter: none; background: rgb(var(--c-ink) / .04); }
+  .ui-btn-wa { background: #DCEFD8; color: #1F4D1A; }
+  .ui-btn-rose { @apply bg-rose text-paper; }
+  .ui-btn-small { @apply min-h-[40px] px-3 text-[14px] rounded-xl; }
+  .ui-btn-block { @apply w-full; }
+  .ui-iconbtn { @apply grid place-items-center w-11 h-11 rounded-xl text-ink cursor-pointer hover:bg-ink/5; }
+  .ui-link { @apply inline-flex items-center min-h-[44px] px-1 text-soft underline underline-offset-4 cursor-pointer hover:text-ink; }
+
+  /* Textos */
+  .ui-ptitle { @apply text-[1.9rem] leading-tight font-semibold text-ink; letter-spacing: -.01em; }
+  .ui-ptitle::before { content: "*"; color: rgb(var(--c-rose)); margin-right: .15em; }
+  .ui-eyebrow { @apply text-[.86rem] text-soft; }
+  .ui-name { @apply text-[1.12rem] leading-snug font-semibold text-ink; }
+  .ui-sec { @apply text-[1.15rem] leading-snug font-semibold text-ink; }
+  .ui-label { @apply block text-[.82rem] text-soft mb-1.5; }
+  .ui-money { font-variant-numeric: tabular-nums; }
+
+  /* Estados: fondo pastel + tinta del mismo tono (contraste AA) */
+  .ui-chip { @apply inline-flex items-center gap-1.5 min-h-[26px] px-[9px] rounded-lg text-[.8rem] whitespace-nowrap; }
+  .ui-chip::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--dot, currentColor); flex: none; }
+  .ui-chip-plain::before { display: none; }
+  .ui-st-pend { background: #FCEFCB; color: #6B4B08; --dot: #E9A825; }
+  .ui-st-dep { background: #E1ECFC; color: #1F4580; --dot: #3D7FE0; }
+  .ui-st-paid { background: #DFF1E4; color: #1D5631; --dot: #3FA463; }
+  .ui-st-note { background: #F1E6FB; color: #5B2F8A; --dot: #A361DC; }
+  .ui-st-free { background: rgb(var(--c-petal)); color: rgb(var(--c-rose)); --dot: rgb(var(--c-polish)); }
+  .ui-st-off { background: rgb(var(--c-ink) / .06); color: rgb(var(--c-soft)); --dot: rgb(var(--c-soft) / .5); }
+
+  /* Tarjeta tipo ticket */
+  .ui-ticket { @apply relative bg-paper rounded-2xl; box-shadow: 0 0 0 1px rgb(var(--c-ink) / .14), 0 10px 22px -20px rgb(var(--c-ink) / .7); }
+  .ui-leader { @apply flex items-baseline gap-2; }
+  .ui-leader > i { flex: 1; min-width: 12px; border-bottom: 1px dotted rgb(var(--c-ink) / .2); transform: translateY(-4px); }
+  .ui-total { @apply mt-2 pt-2.5 text-[1.05rem]; border-top: 1.5px dashed rgb(var(--c-ink) / .14); }
+
+  /* Campos */
+  .ui-input {
+    @apply w-full min-h-[50px] px-3.5 py-2.5 rounded-xl bg-salon-bg text-ink text-base outline-none placeholder:text-soft/60;
+    box-shadow: inset 0 0 0 1.5px rgb(var(--c-ink) / .14);
+  }
+  .ui-input:focus { box-shadow: inset 0 0 0 2px rgb(var(--c-rose)); }
+  textarea.ui-input { @apply min-h-[90px] resize-y leading-snug; }
+
+  /* Selectores */
+  .ui-seg { @apply inline-flex p-[3px] rounded-xl bg-ink/[.06]; }
+  .ui-seg > button { @apply min-h-[38px] px-3 rounded-[10px] text-[.86rem] text-soft cursor-pointer; }
+  .ui-seg > button[aria-pressed="true"], .ui-seg > button[aria-selected="true"] { @apply bg-paper text-ink; box-shadow: 0 1px 0 rgb(var(--c-ink) / .14); }
+  .ui-tabs { @apply flex gap-1 overflow-x-auto; }
+  .ui-tabs > button { @apply min-h-[44px] px-3 rounded-xl text-soft whitespace-nowrap cursor-pointer hover:text-ink; }
+  .ui-tabs > button[aria-pressed="true"], .ui-tabs > button[aria-selected="true"] { @apply bg-petal text-ink; }
+  .ui-tabs > button[aria-pressed="true"]::before, .ui-tabs > button[aria-selected="true"]::before { content: "*"; color: rgb(var(--c-rose)); margin-right: 3px; }
+  .ui-choose { @apply grid grid-cols-3 gap-2; }
+  .ui-choose > button, .ui-pick > button {
+    @apply min-h-[52px] px-2 rounded-xl bg-salon-bg text-ink cursor-pointer;
+    box-shadow: inset 0 0 0 1.5px rgb(var(--c-ink) / .14);
+  }
+  .ui-pick { @apply flex flex-wrap gap-2; }
+  .ui-pick > button { @apply min-h-[44px] px-3 text-[.9rem]; }
+  .ui-choose > button { @apply px-1 text-[.92rem]; }
+  .ui-choose > button[aria-pressed="true"], .ui-pick > button[aria-pressed="true"] { @apply bg-ink text-paper; box-shadow: none; }
+
+  /* Interruptor */
+  .ui-switch { @apply relative w-[50px] h-[30px] rounded-[15px] bg-ink/20 cursor-pointer shrink-0 transition-colors; }
+  .ui-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgb(0 0 0 / .15); }
+  .ui-switch[aria-checked="true"], .ui-switch[data-on="true"] { @apply bg-rose; }
+  .ui-switch[aria-checked="true"]::after, .ui-switch[data-on="true"]::after { transform: translateX(20px); }
+
+  /* Hojas: suben desde abajo en celular, centradas en pantallas grandes */
+  .ui-backdrop { @apply fixed inset-0 bg-ink/40; }
+  .ui-sheet {
+    @apply relative w-full max-w-[560px] max-h-[92dvh] overflow-y-auto overscroll-contain bg-paper text-ink rounded-t-[22px] sm:rounded-[22px];
+    animation: uiSheetUp .28s cubic-bezier(.2, .9, .3, 1);
+  }
+  .ui-grab { @apply w-11 h-[5px] rounded-full bg-ink/20 mx-auto mt-2.5 mb-2 sm:hidden; }
+  .ui-lines { @apply px-3.5 py-3 rounded-[14px] bg-salon-bg; }
+
+  /* Bloques de la agenda */
+  .ui-block { @apply w-full text-left rounded-xl px-3 py-2.5; border-left: 5px solid var(--dot); }
+
+  .ui-empty { @apply text-center text-soft px-2.5 py-7; }
+}
+
+@keyframes uiSheetUp { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-sheet { animation: none; } }

@@ -8,17 +8,15 @@ import {
   addMonths, subMonths, getDay,
 } from "date-fns";
 import { es } from "date-fns/locale";
-import MuralDecorations from "@/components/layout/MuralDecorations";
 import CreateAppointmentModal from "@/components/admin/CreateAppointmentModal";
 import EditAppointmentModal from "@/components/admin/EditAppointmentModal";
 import PaymentModal from "@/components/admin/PaymentModal";
 import DayAgenda, { AgendaAppointment } from "@/components/admin/DayAgenda";
-import { PrivacyToggle } from "@/components/privacy";
 import NoteEditor from "@/components/notes/NoteEditor";
 import { listNotesInRange } from "@/components/notes/notesApi";
-import { LockIcon, NoteIcon } from "@/components/notes/icons";
+import { LockIcon } from "@/components/notes/icons";
 import { chihuahuaToUTC, chihuahuaDateKey } from "@/lib/timezone";
-import { NOTE_COLORS, formatNoteTime, type NoteDTO } from "@/lib/notes";
+import { formatNoteTime, type NoteDTO } from "@/lib/notes";
 
 type DaySchedule = {
   dayOfWeek: number;
@@ -27,7 +25,15 @@ type DaySchedule = {
   isDayOff: boolean;
 };
 
-const DAY_HEADERS = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
+const DAY_HEADERS = ["do", "lu", "ma", "mi", "ju", "vi", "sá"];
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg className="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={dir === "left" ? "M14.5 6 8.5 12l6 6" : "m9.5 6 6 6-6 6"} />
+    </svg>
+  );
+}
 
 function CalendarContent() {
   const searchParams = useSearchParams();
@@ -217,226 +223,143 @@ function CalendarContent() {
     );
   };
 
+  const dotClass = (a: AgendaAppointment) =>
+    a.paymentStatus === "PAID" ? "bg-[#3FA463]" : a.paymentStatus === "PARTIAL" ? "bg-[#3D7FE0]" : "bg-[#E9A825]";
+
   return (
-    <main className="min-h-[100dvh] bg-salon-bg relative lg:h-[100dvh] lg:overflow-hidden">
-      <MuralDecorations />
+    <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
+      <h1 className="ui-ptitle mb-4 mt-1.5">agenda</h1>
 
-      <div className="max-w-6xl mx-auto p-4 md:p-8 lg:py-5 relative z-10 lg:flex lg:h-full lg:flex-col">
-        {/* HEADER */}
-        <header className="flex items-center justify-between mb-6 lg:mb-4 lg:shrink-0">
-          <div>
-            <h1 className="font-title text-2xl font-black text-salon-brown uppercase tracking-[0.15em]">
-              Calendario
-            </h1>
-          </div>
-          <PrivacyToggle />
-        </header>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:min-h-0 lg:flex-1">
-
-          {/* CALENDARIO MENSUAL */}
-          <div className="lg:col-span-2 bg-white rounded-3xl border-2 border-salon-olive/20 shadow-sm p-5 lg:p-4 lg:flex lg:min-h-0 lg:flex-col">
-            <div className="flex items-center justify-between mb-5 lg:mb-3 lg:shrink-0">
-              <button
-                onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-                className="w-9 h-9 rounded-xl border-2 border-salon-olive/20 flex items-center justify-center text-salon-brown hover:border-salon-olive transition-all font-black"
-              >
-                ‹
-              </button>
-              <div className="flex items-center gap-2">
-                <h2 className="font-black text-salon-brown uppercase tracking-wider text-sm">
-                  {format(currentMonth, "MMMM yyyy", { locale: es })}
-                </h2>
-                {!isToday(selectedDate) && (
-                  <button
-                    onClick={goToToday}
-                    className="text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border-2 border-salon-olive/30 text-salon-olive hover:bg-salon-olive hover:text-white transition-all"
-                  >
-                    Hoy
-                  </button>
-                )}
-              </div>
-              <button
-                onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-                className="w-9 h-9 rounded-xl border-2 border-salon-olive/20 flex items-center justify-center text-salon-brown hover:border-salon-olive transition-all font-black"
-              >
-                ›
-              </button>
-            </div>
-
-            <div className="grid grid-cols-7 mb-2 lg:shrink-0">
-              {DAY_HEADERS.map((d) => (
-                <div
-                  key={d}
-                  className="text-center text-[10px] font-black text-salon-gray uppercase tracking-widest py-1"
-                >
-                  {d}
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-7 gap-1 lg:min-h-0 lg:flex-1 lg:auto-rows-fr">
-              {Array.from({ length: startPadding }).map((_, i) => (
-                <div key={`pad-${i}`} />
-              ))}
-
-              {days.map((day) => {
-                const confirmed  = confirmedOnDay(day);
-                const selected   = isSameDay(day, selectedDate);
-                const current    = isToday(day);
-                const inMonth    = isSameMonth(day, currentMonth);
-                const hasApps    = confirmed.length > 0;
-                const hasNotes   = (notesByDay[format(day, "yyyy-MM-dd")]?.length ?? 0) > 0;
-                const past       = isBefore(day, startOfDay(new Date()));
-
-                return (
-                  <button
-                    key={day.toString()}
-                    onClick={() => setSelectedDate(day)}
-                    className={`
-                      relative aspect-square lg:aspect-auto lg:h-full lg:min-h-0 flex flex-col items-center justify-start pt-1.5
-                      rounded-xl transition-all text-sm font-bold border-2
-                      ${!inMonth ? "opacity-30" : ""}
-                      ${past
-                        ? "text-gray-300 border-transparent hover:bg-gray-50"
-                        : selected
-                        ? "bg-salon-brown text-white border-salon-brown shadow-md scale-105"
-                        : current
-                        ? "border-salon-terracotta text-salon-terracotta bg-salon-terracotta/5"
-                        : hasApps
-                        ? "border-salon-olive/30 bg-salon-olive/5 hover:border-salon-olive"
-                        : "border-transparent hover:border-salon-gray/20 hover:bg-gray-50"
-                      }
-                    `}
-                  >
-                    <span className="text-xs leading-none">{format(day, "d")}</span>
-
-                    {hasNotes && (
-                      <span
-                        className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-[2px] ${
-                          selected ? "bg-white/80" : "bg-salon-pink"
-                        }`}
-                        aria-label="Tiene notas"
-                      />
-                    )}
-
-                    {hasApps && (
-                      <div className="flex gap-0.5 mt-1 flex-wrap justify-center px-0.5">
-                        {confirmed.slice(0, 3).map((a) => (
-                          <span
-                            key={a.id}
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              past
-                                ? "bg-gray-200"
-                                : a.paymentStatus === "PAID"
-                                ? "bg-green-500"
-                                : a.paymentStatus === "PARTIAL"
-                                ? "bg-blue-400"
-                                : "bg-salon-mustard-400"
-                            }`}
-                          />
-                        ))}
-                        {confirmed.length > 3 && (
-                          <span className="text-[8px] text-salon-gray font-bold leading-none">
-                            +{confirmed.length - 3}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex gap-4 mt-4 pt-4 lg:mt-3 lg:pt-3 lg:shrink-0 border-t border-salon-gray/10">
-              {[
-                { color: "bg-salon-mustard-400", label: "Pendiente" },
-                { color: "bg-blue-400",  label: "Anticipo" },
-                { color: "bg-green-500", label: "Pagado" },
-                { color: "bg-salon-pink rounded-[3px]", label: "Nota" },
-              ].map((l) => (
-                <div key={l.label} className="flex items-center gap-1.5">
-                  <span className={`w-2.5 h-2.5 rounded-full ${l.color}`} />
-                  <span className="text-[10px] text-salon-gray font-bold uppercase tracking-wider">
-                    {l.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* AGENDA DEL DÍA — fija al hacer scroll en escritorio */}
-          <div className="lg:col-span-1 lg:min-h-0">
-            <div className="bg-white rounded-3xl border-2 border-salon-olive/20 shadow-sm overflow-hidden lg:flex lg:h-full lg:flex-col">
-              <div className={`p-4 lg:shrink-0 ${isSelectedPast ? "bg-salon-gray/40" : "bg-salon-brown"}`}>
-                <p className="text-[10px] text-white/60 font-bold uppercase tracking-widest">
-                  {format(selectedDate, "EEEE", { locale: es })}
-                </p>
-                <p className="text-xl font-black text-white">
-                  {format(selectedDate, "d 'de' MMMM", { locale: es })}
-                </p>
-                {isSelectedPast && (
-                  <p className="text-[10px] text-white/70 font-bold mt-1">
-                    Fecha pasada — registro manual para historial
-                  </p>
-                )}
-              </div>
-
-              {/* NOTAS DEL DÍA */}
-              <div className="px-2 pt-2 lg:shrink-0 lg:max-h-[40%] lg:overflow-y-auto">
-                {selectedDayNotes.length > 0 && (
-                  <ul className="space-y-1.5 mb-1.5">
-                    {selectedDayNotes.map((note) => (
-                      <li key={note.id}>
-                        <button
-                          type="button"
-                          onClick={() => setNoteEditor(note)}
-                          className={`w-full text-left flex items-center gap-2.5 rounded-xl border-2 px-3 py-2 transition-all hover:shadow-sm ${NOTE_COLORS[note.color].card}`}
-                        >
-                          <NoteIcon className="w-4 h-4 text-salon-pink shrink-0" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-xs font-black text-salon-brown truncate">
-                              {note.title || note.body.split("\n")[0] || note.items[0]?.text || "Nota"}
-                            </span>
-                            <span className="block text-[10px] font-bold text-salon-gray tabular-nums">
-                              {formatNoteTime(note)}
-                            </span>
-                          </span>
-                          {note.blocksSchedule && (
-                            <LockIcon className="w-3.5 h-3.5 text-salon-terracotta shrink-0" />
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setNoteEditor("new")}
-                  className="w-full text-[10px] font-black uppercase tracking-widest text-salon-pink border border-dashed border-salon-pink/40 rounded-xl px-3 py-2 hover:bg-salon-pink/5 transition-all"
-                >
-                  ＋ Nota para este día
+      <div className="lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-6">
+        {/* CALENDARIO DEL MES */}
+        <div className="ui-ticket mb-[18px] px-3 pb-3 pt-3.5 lg:sticky lg:top-[90px]">
+          <header className="mb-2 flex items-center justify-between">
+            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="ui-iconbtn" aria-label="Mes anterior">
+              <Chevron dir="left" />
+            </button>
+            <div className="flex items-center gap-2">
+              <b className="text-[1.4rem] font-semibold">{format(currentMonth, "MMMM", { locale: es })}</b>
+              {!isToday(selectedDate) && (
+                <button onClick={goToToday} className="ui-btn ui-btn-soft ui-btn-small min-h-[34px] px-2.5">
+                  hoy
                 </button>
-              </div>
-
-              <DayAgenda
-                appointments={selectedDayAppointments}
-                schedule={selectedSchedule}
-                loading={loading}
-                isPast={isSelectedPast}
-                isCurrentDay={isSelectedToday}
-                moveModeId={moveModeId}
-                onSlotClick={handleSlotClick}
-                onAppointmentClick={(app) => setEditModal(app)}
-                onPaymentClick={(app) => setPaymentModal(app)}
-                onStartMove={(app) => setMoveModeId(app.id)}
-                onDropMove={(time) => {
-                  if (moveModeId) handleDropMove(moveModeId, time);
-                }}
-                onCancelMove={() => setMoveModeId(null)}
-              />
+              )}
             </div>
+            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="ui-iconbtn" aria-label="Mes siguiente">
+              <Chevron dir="right" />
+            </button>
+          </header>
+
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {DAY_HEADERS.map((d) => (
+              <div key={d} className="py-1 text-[.72rem] text-soft">{d}</div>
+            ))}
+            {Array.from({ length: startPadding }).map((_, i) => (
+              <div key={`pad-${i}`} />
+            ))}
+            {days.map((day) => {
+              const confirmed = confirmedOnDay(day);
+              const selected = isSameDay(day, selectedDate);
+              const current = isToday(day);
+              const inMonth = isSameMonth(day, currentMonth);
+              const hasNotes = (notesByDay[format(day, "yyyy-MM-dd")]?.length ?? 0) > 0;
+              const past = isBefore(day, startOfDay(new Date()));
+              const closed = weekSchedule.find((s) => s.dayOfWeek === getDay(day))?.isDayOff ?? false;
+
+              return (
+                <button
+                  key={day.toString()}
+                  onClick={() => setSelectedDate(day)}
+                  aria-pressed={selected}
+                  aria-label={format(day, "EEEE d 'de' MMMM", { locale: es })}
+                  className={`relative grid min-h-[46px] content-center justify-items-center gap-[3px] rounded-xl text-[.95rem] ${
+                    selected
+                      ? "bg-ink text-paper"
+                      : `${current ? "shadow-[inset_0_0_0_1.5px_rgb(42_36_33)]" : ""} ${
+                          !inMonth || past ? "text-ink/30" : closed ? "text-ink/35 line-through" : "text-ink"
+                        } hover:bg-ink/[.04]`
+                  }`}
+                >
+                  {format(day, "d")}
+                  <span className="flex h-2 gap-[3px]" aria-hidden="true">
+                    {confirmed.slice(0, 3).map((a) => (
+                      <i
+                        key={a.id}
+                        className={`h-2 w-2 rounded-full ${past && !selected ? "bg-ink/15" : dotClass(a)} ${selected ? "shadow-[0_0_0_1.5px_rgb(42_36_33)]" : ""}`}
+                      />
+                    ))}
+                    {hasNotes && (
+                      <i className={`h-2 w-2 rounded-full bg-[#A361DC] ${selected ? "shadow-[0_0_0_1.5px_rgb(42_36_33)]" : ""}`} />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <span className="ui-chip ui-st-pend">pendiente</span>
+            <span className="ui-chip ui-st-dep">anticipo</span>
+            <span className="ui-chip ui-st-paid">pagado</span>
+            <span className="ui-chip ui-st-note">nota</span>
+          </div>
+        </div>
+
+        {/* LÍNEA DEL DÍA */}
+        <div className="ui-ticket px-3.5 pb-3 pt-1.5">
+          <header className="flex flex-wrap items-center justify-between gap-2 pb-2 pt-2.5">
+            <div>
+              <h2 className="ui-sec">{format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}</h2>
+              {isSelectedPast && <p className="ui-eyebrow">Fecha pasada: lo que registres queda en el historial.</p>}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => setNoteEditor("new")} className="ui-btn ui-btn-soft ui-btn-small">
+                + nota
+              </button>
+              <button type="button" onClick={() => { setQuickTime(undefined); setShowCreateModal(true); }} className="ui-btn ui-btn-small">
+                + cita
+              </button>
+            </div>
+          </header>
+
+          {/* NOTAS DEL DÍA */}
+          {selectedDayNotes.length > 0 && (
+            <ul className="mb-2 space-y-1.5">
+              {selectedDayNotes.map((note) => (
+                <li key={note.id}>
+                  <button type="button" onClick={() => setNoteEditor(note)} className="ui-block ui-st-note">
+                    <span className="flex items-center gap-2">
+                      <span className="ui-name min-w-0 flex-1 truncate text-inherit">
+                        {note.title || note.body.split("\n")[0] || note.items[0]?.text || "Nota"}
+                      </span>
+                      {note.blocksSchedule && <LockIcon className="h-4 w-4 shrink-0" />}
+                    </span>
+                    <small className="block text-[.8rem] opacity-85">
+                      {formatNoteTime(note)}
+                      {note.blocksSchedule ? " · horario apartado" : ""}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <DayAgenda
+            appointments={selectedDayAppointments}
+            schedule={selectedSchedule}
+            loading={loading}
+            isPast={isSelectedPast}
+            isCurrentDay={isSelectedToday}
+            moveModeId={moveModeId}
+            onSlotClick={handleSlotClick}
+            onAppointmentClick={(app) => setEditModal(app)}
+            onPaymentClick={(app) => setPaymentModal(app)}
+            onStartMove={(app) => setMoveModeId(app.id)}
+            onDropMove={(time) => {
+              if (moveModeId) handleDropMove(moveModeId, time);
+            }}
+            onCancelMove={() => setMoveModeId(null)}
+          />
         </div>
       </div>
 
@@ -522,7 +445,7 @@ function CalendarContent() {
 
 export default function CalendarPage() {
   return (
-    <Suspense fallback={<div className="min-h-[100dvh] bg-salon-bg" />}>
+    <Suspense fallback={<div className="min-h-[60dvh]" />}>
       <CalendarContent />
     </Suspense>
   );

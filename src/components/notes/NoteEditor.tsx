@@ -269,7 +269,7 @@ export default function NoteEditor({
           checked={item.done}
           onChange={(e) => setItem(item.id, { done: e.target.checked })}
           aria-label={item.done ? "Marcar como pendiente" : "Marcar como hecho"}
-          className="w-4 h-4 shrink-0 accent-salon-olive cursor-pointer"
+          className="h-5 w-5 shrink-0 cursor-pointer accent-[#8E4560]"
         />
         <input
           ref={(el) => {
@@ -289,15 +289,15 @@ export default function NoteEditor({
             }
           }}
           placeholder="Pendiente"
-          className={`flex-1 min-w-0 bg-transparent py-1 text-sm focus:outline-none placeholder:text-salon-gray/50 ${
-            item.done ? "line-through text-salon-gray/70" : "text-salon-brown"
+          className={`min-w-0 flex-1 bg-transparent py-1.5 text-base placeholder:text-soft/60 focus:outline-none ${
+            item.done ? "text-soft line-through" : "text-ink"
           }`}
         />
         <button
           type="button"
           onClick={() => removeItem(index, false)}
           aria-label="Quitar pendiente"
-          className="p-1 text-salon-gray/60 hover:text-salon-terracotta md:opacity-0 md:group-hover/item:opacity-100 focus:opacity-100 transition-opacity"
+          className="grid h-9 w-9 place-items-center rounded-lg text-soft hover:text-rose md:opacity-0 md:group-hover/item:opacity-100 md:focus:opacity-100"
         >
           <XIcon className="w-3.5 h-3.5" />
         </button>
@@ -307,13 +307,13 @@ export default function NoteEditor({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={save} aria-hidden="true" />
+      <div className="ui-backdrop" onClick={save} aria-hidden="true" />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={isNew ? "Nueva nota" : "Editar nota"}
-        className={`relative z-10 w-full sm:max-w-lg max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border-2 shadow-xl ${palette.card}`}
+        className={`relative z-10 flex max-h-[92dvh] w-full flex-col rounded-t-[22px] text-ink sm:max-w-lg sm:rounded-[22px] ${palette.card}`}
       >
         {/* Contenido */}
         <div className="flex-1 overflow-y-auto px-5 pt-5 pb-3">
@@ -324,15 +324,15 @@ export default function NoteEditor({
               maxLength={NOTE_LIMITS.title}
               placeholder="Título"
               autoFocus={isNew && !startWithChecklist}
-              className="flex-1 min-w-0 bg-transparent text-lg font-black text-salon-brown placeholder:text-salon-gray/50 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-[1.4rem] font-semibold text-ink placeholder:text-soft/60 focus:outline-none"
             />
             <button
               type="button"
               onClick={() => update({ pinned: !draft.pinned })}
               aria-pressed={draft.pinned}
               aria-label={draft.pinned ? "Desfijar nota" : "Fijar nota"}
-              className={`p-2 -mr-2 -mt-1 rounded-full hover:bg-salon-brown/5 ${
-                draft.pinned ? "text-salon-terracotta" : "text-salon-gray"
+              className={`-mr-2 -mt-1 grid h-11 w-11 place-items-center rounded-xl hover:bg-ink/5 ${
+                draft.pinned ? "text-rose" : "text-soft"
               }`}
             >
               <PinIcon className="w-5 h-5" filled={draft.pinned} />
@@ -346,7 +346,7 @@ export default function NoteEditor({
             maxLength={NOTE_LIMITS.body}
             placeholder={showList ? "Detalles (opcional)" : "Escribe una nota…"}
             rows={showList ? 1 : 3}
-            className="mt-2 w-full resize-none bg-transparent text-sm text-salon-brown leading-relaxed placeholder:text-salon-gray/50 focus:outline-none"
+            className="mt-2 w-full resize-none bg-transparent text-base leading-relaxed text-ink placeholder:text-soft/60 focus:outline-none"
           />
 
           {showList && (
@@ -356,15 +356,15 @@ export default function NoteEditor({
                 <button
                   type="button"
                   onClick={() => addItemAfter(draft.items.length - 1)}
-                  className="mt-1 flex items-center gap-2 py-1 text-sm text-salon-gray hover:text-salon-brown"
+                  className="mt-1 flex min-h-[40px] items-center gap-2 text-soft hover:text-ink"
                 >
-                  <span className="w-4 text-center font-black">+</span> Agregar pendiente
+                  <span className="w-5 text-center">+</span> agregar pendiente
                 </button>
               )}
               {done.length > 0 && (
-                <div className="mt-3 pt-2 border-t border-salon-brown/10">
-                  <p className="text-[10px] font-black text-salon-gray uppercase tracking-widest mb-1">
-                    Hechos ({done.length})
+                <div className="mt-3 border-t border-dashed border-ink/[.14] pt-2">
+                  <p className="mb-1 text-[.82rem] text-soft">
+                    hechos ({done.length})
                   </p>
                   <ul className="space-y-0.5">{done.map(renderItem)}</ul>
                 </div>
@@ -374,15 +374,15 @@ export default function NoteEditor({
 
           {/* Fecha */}
           {draft.schedule ? (
-            <section className="mt-4 rounded-2xl bg-white/70 border border-salon-brown/10 p-3 space-y-3">
+            <section className="mt-4 space-y-3 rounded-[14px] bg-paper/70 p-3 shadow-[inset_0_0_0_1px_rgb(42_36_33/.1)]">
               <div className="flex items-center justify-between">
-                <p className="flex items-center gap-1.5 text-[10px] font-black text-salon-brown uppercase tracking-widest">
+                <p className="flex items-center gap-1.5 text-[.9rem] text-ink">
                   <CalendarIcon className="w-3.5 h-3.5" /> Fecha
                 </p>
                 <button
                   type="button"
                   onClick={() => update({ schedule: null })}
-                  className="text-[10px] font-bold text-salon-gray hover:text-salon-terracotta underline"
+                  className="ui-link min-h-[36px] text-[.85rem]"
                 >
                   Quitar fecha
                 </button>
@@ -394,9 +394,9 @@ export default function NoteEditor({
                   value={draft.schedule.date}
                   onChange={(e) => setSchedule({ date: e.target.value })}
                   aria-label="Día"
-                  className="bg-white border-2 border-salon-brown/10 rounded-xl px-3 py-2 text-sm font-bold text-salon-brown focus:outline-none focus:border-salon-olive/50"
+                  className="ui-input min-h-[44px] w-auto bg-paper"
                 />
-                <label className="flex items-center gap-2 text-xs font-bold text-salon-brown cursor-pointer select-none">
+                <label className="flex min-h-[44px] cursor-pointer select-none items-center gap-2 text-[.9rem]">
                   <input
                     type="checkbox"
                     checked={draft.schedule.startTime === null}
@@ -407,7 +407,7 @@ export default function NoteEditor({
                           : { startTime: DEFAULT_START, endTime: DEFAULT_END }
                       )
                     }
-                    className="w-4 h-4 accent-salon-olive"
+                    className="h-5 w-5 accent-[#8E4560]"
                   />
                   Todo el día
                 </label>
@@ -421,16 +421,16 @@ export default function NoteEditor({
                     value={draft.schedule.startTime}
                     onChange={(e) => setSchedule({ startTime: e.target.value || DEFAULT_START })}
                     aria-label="Hora de inicio"
-                    className="bg-white border-2 border-salon-brown/10 rounded-xl px-3 py-2 text-sm font-bold text-salon-brown tabular-nums focus:outline-none focus:border-salon-olive/50"
+                    className="ui-input min-h-[44px] w-auto bg-paper tabular-nums"
                   />
-                  <span className="text-salon-gray font-bold">–</span>
+                  <span className="text-soft">–</span>
                   <input
                     type="time"
                     step={900}
                     value={draft.schedule.endTime ?? ""}
                     onChange={(e) => setSchedule({ endTime: e.target.value || null })}
                     aria-label="Hora de fin"
-                    className="bg-white border-2 border-salon-brown/10 rounded-xl px-3 py-2 text-sm font-bold text-salon-brown tabular-nums focus:outline-none focus:border-salon-olive/50"
+                    className="ui-input min-h-[44px] w-auto bg-paper tabular-nums"
                   />
                 </div>
               )}
@@ -444,14 +444,14 @@ export default function NoteEditor({
                     onChange={(e) => setSchedule({ blocksSchedule: e.target.checked })}
                     className="peer sr-only"
                   />
-                  <span className="block w-9 h-5 rounded-full bg-salon-gray/30 peer-checked:bg-salon-terracotta transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-salon-terracotta/40" />
-                  <span className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
+                  <span className="block h-[30px] w-[50px] rounded-[15px] bg-ink/20 transition-colors peer-checked:bg-rose peer-focus-visible:ring-2 peer-focus-visible:ring-rose/40" />
+                  <span className="absolute left-[3px] top-[3px] h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
                 </span>
                 <span>
-                  <span className="flex items-center gap-1 text-xs font-black text-salon-brown">
+                  <span className="flex items-center gap-1 text-[.9rem] text-ink">
                     <LockIcon className="w-3 h-3" /> Apartar este horario
                   </span>
-                  <span className="block text-[11px] text-salon-gray leading-snug">
+                  <span className="block text-[.82rem] leading-snug text-soft">
                     {draft.schedule.startTime === null
                       ? "Las clientas no podrán reservar en la web ese día."
                       : "Las clientas no podrán reservar en la web a esa hora."}{" "}
@@ -463,23 +463,23 @@ export default function NoteEditor({
           ) : null}
 
           {error && (
-            <p role="alert" className="mt-3 text-xs text-red-700 font-bold bg-red-50 border border-red-100 px-3 py-2 rounded-xl">
+            <p role="alert" className="mt-3 text-[13px] text-red-700 font-medium bg-red-50 border border-red-100 px-3 py-2 rounded-xl">
               {error}
             </p>
           )}
         </div>
 
         {/* Barra inferior */}
-        <div className="border-t border-salon-brown/10 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="border-t border-ink/[.1] px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {confirmDelete ? (
             <div className="flex items-center gap-2">
-              <p className="flex-1 text-xs font-bold text-salon-brown px-2">
+              <p className="flex-1 px-2 text-[.9rem]">
                 ¿Borrar esta nota? No se puede deshacer.
               </p>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="px-3 py-2 text-[11px] font-black uppercase tracking-wider text-salon-gray hover:text-salon-brown"
+                className="ui-btn ui-btn-soft ui-btn-small"
               >
                 Cancelar
               </button>
@@ -487,7 +487,7 @@ export default function NoteEditor({
                 type="button"
                 onClick={remove}
                 disabled={saving}
-                className="px-4 py-2 rounded-xl bg-salon-terracotta text-white text-[11px] font-black uppercase tracking-wider disabled:opacity-50"
+                className="ui-btn ui-btn-rose ui-btn-small"
               >
                 Borrar
               </button>
@@ -504,8 +504,8 @@ export default function NoteEditor({
                     aria-label={NOTE_COLORS[key].label}
                     title={NOTE_COLORS[key].label}
                     onClick={() => update({ color: key })}
-                    className={`w-6 h-6 rounded-full border-2 transition-transform ${NOTE_COLORS[key].swatch} ${
-                      draft.color === key ? "ring-2 ring-offset-1 ring-salon-brown/60 scale-110" : "hover:scale-110"
+                    className={`h-8 w-8 rounded-full shadow-[inset_0_0_0_1.5px_rgb(42_36_33/.18)] ${NOTE_COLORS[key].swatch} ${
+                      draft.color === key ? "ring-2 ring-ink ring-offset-2" : ""
                     }`}
                   />
                 ))}
@@ -534,9 +534,9 @@ export default function NoteEditor({
                   type="button"
                   onClick={save}
                   disabled={saving}
-                  className="ml-1 px-4 py-2 rounded-xl bg-salon-brown text-white text-[11px] font-black uppercase tracking-widest hover:bg-salon-brown/90 disabled:opacity-50 transition-colors"
+                  className="ui-btn ui-btn-small ml-1"
                 >
-                  {saving ? "Guardando…" : "Listo"}
+                  {saving ? "guardando…" : "Listo"}
                 </button>
               </div>
             </div>
@@ -568,8 +568,8 @@ function ToolButton({
       aria-label={label}
       title={label}
       aria-pressed={active}
-      className={`p-2 rounded-full transition-colors disabled:opacity-40 ${
-        active ? "text-salon-olive bg-salon-olive/10" : "text-salon-gray hover:text-salon-brown hover:bg-salon-brown/5"
+      className={`grid h-11 w-11 place-items-center rounded-xl disabled:opacity-40 ${
+        active ? "bg-ink/10 text-ink" : "text-soft hover:bg-ink/5 hover:text-ink"
       }`}
     >
       {children}

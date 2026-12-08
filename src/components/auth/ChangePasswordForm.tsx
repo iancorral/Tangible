@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import MuralDecorations from "@/components/layout/MuralDecorations";
 import StudioMark from "@/components/brand/StudioMark";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 
@@ -18,9 +17,8 @@ interface Props {
   backHref: string;
 }
 
-const inputClass =
-  "w-full bg-white border-2 border-salon-gray/30 px-4 py-3 text-salon-brown focus:border-salon-lavender focus:ring-0 outline-none transition-all hand-drawn placeholder:text-salon-gray/40 font-medium";
-const labelClass = "block text-[10px] font-bold text-salon-terracotta uppercase tracking-widest mb-2";
+const inputClass = "ui-input";
+const labelClass = "ui-label";
 
 export default function ChangePasswordForm({ forced, firstName, email, brand, backHref }: Props) {
   const router = useRouter();
@@ -74,15 +72,14 @@ export default function ChangePasswordForm({ forced, firstName, email, brand, ba
   };
 
   return (
-    <main className="min-h-[100dvh] flex items-center justify-center bg-salon-bg p-6 relative">
-      <MuralDecorations />
-      <div className="relative z-10 w-full max-w-sm bg-white/90 backdrop-blur-sm rounded-3xl border-2 border-salon-olive/30 shadow-folk p-8 hand-drawn">
+    <main className="panel flex min-h-[100dvh] items-center justify-center bg-salon-bg p-5">
+      <div className="ui-ticket w-full max-w-sm px-6 pb-7 pt-6">
         <div className="text-center mb-6">
           <StudioMark slug={brand.slug} name={brand.name} size={72} className="mx-auto" />
-          <h1 className="mt-4 text-lg font-black text-salon-brown">
+          <h1 className="ui-name mt-4 text-[1.5rem]">
             {forced ? `Hola, ${firstName}` : "Cambiar contraseña"}
           </h1>
-          <p className="mt-1 text-xs text-salon-gray leading-relaxed">
+          <p className="mt-1 text-[.9rem] leading-relaxed text-soft">
             {forced
               ? "Estás usando una contraseña temporal. Elige una tuya para que tu panel sea privado: solo tú la sabrás."
               : "Al guardarla se cerrarán las sesiones abiertas en otros dispositivos."}
@@ -115,7 +112,7 @@ export default function ChangePasswordForm({ forced, firstName, email, brand, ba
           </div>
 
           {error && (
-            <p role="alert" className="text-xs text-red-600 font-bold text-center bg-red-50 py-2 px-3 rounded-lg">
+            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-center text-[.9rem] text-red-800">
               {error}
             </p>
           )}
@@ -123,13 +120,13 @@ export default function ChangePasswordForm({ forced, firstName, email, brand, ba
           <button
             type="submit"
             disabled={saving}
-            className="w-full mt-2 bg-salon-brown text-salon-blush py-4 px-6 font-black text-sm uppercase tracking-widest shadow-folk active:scale-[0.98] transition-all disabled:opacity-50 hand-drawn border-2 border-salon-brown hover:bg-salon-brown/90 rounded-xl"
+            className="ui-btn ui-btn-block mt-2"
           >
-            {saving ? "Guardando..." : "Guardar contraseña"}
+            {saving ? "guardando…" : "Guardar contraseña"}
           </button>
         </form>
 
-        <Link href={backHref} className="mt-5 block text-center text-[11px] font-bold uppercase tracking-wider text-salon-gray hover:text-salon-brown">
+        <Link href={backHref} className="ui-link mx-auto mt-4 flex w-fit">
           {forced ? "Ahora no, volver al panel" : "← Volver al panel"}
         </Link>
       </div>

@@ -1,70 +1,66 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { usePrivacy } from "@/components/privacy";
+import { PrivacyToggle, usePrivacy } from "@/components/privacy";
 import { useAdminHref, useStudio } from "@/components/admin/StudioContext";
 import { rememberStudio } from "@/lib/studio-hint";
 import StudioMark from "@/components/brand/StudioMark";
-import { wordmarkClass } from "@/lib/studio-brand";
+import { studioAssets } from "@/lib/studio-brand";
 
 /**
- * Navegación del panel.
+ * Estructura del panel (maqueta H).
  *
- * - Escritorio (lg+): barra lateral fija, como las herramientas de agenda que
- *   se usan en mostrador (Fresha, Square). Todo a un clic, sin "volver".
- * - Celular: barra de pestañas inferior al estilo iOS con las cuatro secciones
- *   de uso diario; lo demás vive en "Más". Respeta la barra de inicio del
- *   iPhone con env(safe-area-inset-bottom).
+ * - Celular: encabezado con las letras del estudio y el ojo de privacidad,
+ *   barra de cinco pestañas abajo y botón flotante de nueva cita.
+ * - Compu (lg+): columna fija de 248px con todo el menú a un clic.
  */
 
 type IconName =
   | "home" | "calendar" | "users" | "note" | "more" | "cash"
-  | "award" | "qr" | "clock" | "eye" | "eyeOff" | "logout" | "globe" | "key";
+  | "award" | "qr" | "clock" | "logout" | "globe" | "key" | "plus";
 
 const PATHS: Record<IconName, React.ReactNode> = {
-  home: <><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z" /></>,
-  calendar: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
-  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
-  note: <><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z" /><path d="M15 3v6h6M7 13h6M7 17h10" /></>,
-  more: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
-  cash: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>,
-  award: <><circle cx="12" cy="8" r="6" /><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11" /></>,
-  qr: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 18h.01M18 14h3" /></>,
-  clock: <><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>,
-  eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
-  eyeOff: <><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20C5 20 1 12 1 12a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><path d="M1 1l22 22" /></>,
-  logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></>,
-  key: <><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" /></>,
-  globe: <><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>,
+  home: <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />,
+  calendar: <><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M8 3.5v4M16 3.5v4M4 10h16" /></>,
+  users: <><circle cx="9.5" cy="9" r="3.5" /><path d="M3.5 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5" /><path d="M15.5 5.8a3.2 3.2 0 0 1 0 6.2M17.5 14.8c1.7.6 2.8 2.2 3 4.7" /></>,
+  note: <><path d="M6 4h9l4 4v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /><path d="M14.5 4v4.5H19M8.5 12.5h7M8.5 16h5" /></>,
+  more: <><circle cx="5.5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="18.5" cy="12" r="1.3" /></>,
+  cash: <><rect x="3" y="6.5" width="18" height="11" rx="2.5" /><circle cx="12" cy="12" r="2.5" /></>,
+  award: <><rect x="4" y="9" width="16" height="11" rx="2" /><path d="M3.5 9h17M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" /></>,
+  qr: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z" /></>,
+  clock: <><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></>,
+  logout: <path d="M14.5 6 8.5 12l6 6" />,
+  key: <><circle cx="8" cy="15" r="4.5" /><path d="m11.5 11.5 8-8M16 7l2.5 2.5" /></>,
+  globe: <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />,
+  plus: <path d="M12 5v14M5 12h14" />,
 };
 
-function Icon({ name, className = "w-5 h-5" }: { name: IconName; className?: string }) {
+function Icon({ name, className = "w-[22px] h-[22px]" }: { name: IconName; className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={`${className} shrink-0`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {PATHS[name]}
     </svg>
   );
 }
 
-type NavItem = { href: string; label: string; icon: IconName };
+type NavItem = { href: string; label: string; icon: IconName; hint?: string; requires?: "rewards" };
 
 const PRIMARY: NavItem[] = [
-  { href: "/", label: "Inicio", icon: "home" },
-  { href: "/calendar", label: "Agenda", icon: "calendar" },
-  { href: "/customers", label: "Clientas", icon: "users" },
-  { href: "/notes", label: "Notas", icon: "note" },
+  { href: "/", label: "inicio", icon: "home" },
+  { href: "/calendar", label: "agenda", icon: "calendar" },
+  { href: "/customers", label: "clientas", icon: "users" },
+  { href: "/notes", label: "notas", icon: "note" },
 ];
 
-type BusinessItem = NavItem & { requires?: "rewards" };
-
-const BUSINESS_ITEMS: BusinessItem[] = [
-  { href: "/revenue", label: "Ingresos", icon: "cash" },
-  { href: "/rewards", label: "Premios", icon: "award", requires: "rewards" },
-  { href: "/qr", label: "QR de tarjeta", icon: "qr", requires: "rewards" },
-  { href: "/schedule", label: "Horario", icon: "clock" },
+const BUSINESS: NavItem[] = [
+  { href: "/revenue", label: "ingresos", icon: "cash", hint: "cobrado y por cobrar" },
+  { href: "/rewards", label: "premios", icon: "award", hint: "tarjeta de sellos", requires: "rewards" },
+  { href: "/qr", label: "qr de tarjeta", icon: "qr", hint: "y stickers nfc", requires: "rewards" },
+  { href: "/schedule", label: "horario", icon: "clock", hint: "semana y días bloqueados" },
 ];
 
 // Sitio público de reservas (solo el estudio que tiene publicBooking).
@@ -75,6 +71,30 @@ function isActive(pathname: string, href: string, homeHref: string) {
   return href === homeHref ? pathname === homeHref : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Letras del estudio si las tiene (Tangible); si no, su logo en círculo y el nombre. */
+function Brand({ large = false }: { large?: boolean }) {
+  const studio = useStudio();
+  const lettering = studioAssets(studio.slug).lettering;
+  if (lettering) {
+    return (
+      <Image
+        src={lettering}
+        alt={studio.shortName}
+        width={392}
+        height={318}
+        priority
+        className={large ? "h-[74px] w-auto" : "h-[52px] w-auto"}
+      />
+    );
+  }
+  return (
+    <span className="flex items-center gap-2.5">
+      <StudioMark slug={studio.slug} name={studio.name} size={large ? 48 : 40} />
+      <span className="text-[1.05rem] font-semibold text-ink">{studio.shortName}</span>
+    </span>
+  );
+}
+
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -82,14 +102,18 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const studio = useStudio();
   const adminPath = useAdminHref();
   const home = adminPath("/");
-  const withBase = <T extends NavItem>(items: T[]) => items.map((item) => ({ ...item, href: adminPath(item.href) }));
-  const PRIMARY_NAV = withBase(PRIMARY);
-  // Solo las secciones que este estudio tiene encendidas (iLoveMe: sin Premios/QR).
-  const BUSINESS = withBase(BUSINESS_ITEMS.filter((item) => !item.requires || studio.features[item.requires]));
+  const withBase = (items: NavItem[]) =>
+    items
+      // Solo las secciones que este estudio tiene encendidas (iLoveMe: sin Premios/QR).
+      .filter((item) => !item.requires || studio.features[item.requires])
+      .map((item) => ({ ...item, href: adminPath(item.href) }));
+  const primary = withBase(PRIMARY);
+  const business = withBase(BUSINESS);
   const active = (href: string) => isActive(pathname, href, home);
+  const newAppointment = `${adminPath("/calendar")}?new=1`;
   const [moreOpen, setMoreOpen] = useState(false);
 
-  // Cambiar de pantalla cierra la hoja "Más".
+  // Cambiar de pantalla cierra la hoja "más".
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
     setLastPath(pathname);
@@ -116,123 +140,120 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     router.refresh();
   };
 
-  const moreActive = BUSINESS.some((item) => active(item.href));
+  const moreActive = business.some((item) => active(item.href));
+  // El botón flotante solo donde se agenda: inicio y agenda.
+  const showFab = active(home) || active(adminPath("/calendar"));
 
   return (
-    <div className="min-h-[100dvh]">
-      {/* ── Barra lateral (escritorio) ───────────────────────────────── */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 z-30 w-64 flex-col border-r border-salon-brown/[0.07] bg-[#FCFAF7]/90 backdrop-blur-xl">
-        {/* Marca del estudio: logo en círculo + nombre, como el "espacio de
-            trabajo" de Notion o Linear. */}
-        <Link href={home} className="mx-3 mt-5 mb-4 flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-salon-brown/[0.03]">
-          <StudioMark slug={studio.slug} name={studio.name} size={42} />
-          <span className="min-w-0">
-            <span className={`block truncate text-[15px] font-black text-salon-brown ${wordmarkClass(studio.slug)}`}>
-              {studio.shortName}
-            </span>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-salon-terracotta/90">Panel</span>
-          </span>
+    <div className="panel min-h-[100dvh] bg-salon-bg text-ink lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      {/* ── Columna fija (compu) ─────────────────────────────────────── */}
+      <aside className="hidden lg:flex sticky top-0 h-[100dvh] flex-col gap-1 border-r border-ink/[.14] bg-paper px-3.5 py-5" aria-label="Menú del panel">
+        <Link href={home} className="mx-1.5 mb-1.5 self-start">
+          <Brand large />
         </Link>
-
-        <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Panel">
-          <SideGroup items={PRIMARY_NAV} isActive={active} />
-          <p className="mt-6 mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-salon-gray/70">Negocio</p>
-          <SideGroup items={BUSINESS} isActive={active} />
+        <small className="mx-2.5 mb-4 text-[.8rem] text-soft">panel del estudio</small>
+        <nav className="grid gap-1" aria-label="Secciones">
+          {[...primary, ...business].map((item) => (
+            <SideLink key={item.href} item={item} active={active(item.href)} />
+          ))}
         </nav>
-
-        <div className="border-t border-salon-brown/[0.07] p-3">
-          <AccountMenu
-            firstName={studio.firstName}
-            email={studio.email}
-            hidden={hidden}
-            onTogglePrivacy={toggle}
-            publicSiteUrl={studio.features.publicBooking ? PUBLIC_SITE_URL : null}
-            onLogout={logout}
-          />
-        </div>
+        <div className="flex-1" />
+        <Link href={newAppointment} className="ui-btn ui-btn-block mb-3">
+          + nueva cita
+        </Link>
+        <AccountMenu
+          firstName={studio.firstName}
+          email={studio.email}
+          hidden={hidden}
+          onTogglePrivacy={toggle}
+          publicSiteUrl={studio.features.publicBooking ? PUBLIC_SITE_URL : null}
+          onLogout={logout}
+        />
       </aside>
 
-      {/* ── Contenido ────────────────────────────────────────────────── */}
-      <div className="lg:pl-64 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+      <div className="min-w-0">
+        {/* ── Encabezado ─────────────────────────────────────────────── */}
+        <header className="sticky top-0 z-20 flex h-[68px] items-center gap-2 bg-salon-bg pl-3.5 pr-3 lg:h-[76px] lg:px-7">
+          <Link href={home} className="lg:hidden" aria-label="Inicio">
+            <Brand />
+          </Link>
+          <span className="flex-1" />
+          <PrivacyToggle />
+        </header>
+
+        <div className="pb-[calc(72px+40px+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+      </div>
+
+      {/* ── Botón flotante: nueva cita (celular) ─────────────────────── */}
+      {showFab && (
+        <Link
+          href={newAppointment}
+          aria-label="Nueva cita"
+          className="ui-btn lg:hidden fixed right-4 z-30 bottom-[calc(72px+16px+env(safe-area-inset-bottom))] shadow-[0_12px_24px_-14px_rgba(42,36,33,.8)]"
+        >
+          <Icon name="plus" />
+          <span>nueva cita</span>
+        </Link>
+      )}
 
       {/* ── Pestañas (celular) ───────────────────────────────────────── */}
       <nav
-        aria-label="Panel"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-salon-brown/10 bg-white/85 backdrop-blur-xl pb-safe"
+        aria-label="Secciones"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-40 grid h-[calc(72px+env(safe-area-inset-bottom))] grid-cols-5 bg-paper px-2 pt-1.5 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_rgba(42,36,33,.14)]"
       >
-        <ul className="grid grid-cols-5">
-          {PRIMARY_NAV.map((item) => (
-            <li key={item.href}>
-              <TabLink item={item} active={active(item.href)} />
-            </li>
-          ))}
-          <li>
-            <button
-              type="button"
-              onClick={() => setMoreOpen(true)}
-              aria-haspopup="dialog"
-              aria-expanded={moreOpen}
-              className={tabClass(moreActive || moreOpen)}
-            >
-              <Icon name="more" className="w-6 h-6" />
-              <span>Más</span>
-            </button>
-          </li>
-        </ul>
+        {primary.map((item) => (
+          <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={tabClass(active(item.href))}>
+            <Icon name={item.icon} />
+            <TabLabel active={active(item.href)}>{item.label}</TabLabel>
+          </Link>
+        ))}
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+          className={tabClass(moreActive || moreOpen)}
+        >
+          <Icon name="more" />
+          <TabLabel active={moreActive || moreOpen}>más</TabLabel>
+        </button>
       </nav>
 
-      {/* ── Hoja "Más" (celular) ─────────────────────────────────────── */}
+      {/* ── Hoja "más" (celular) ─────────────────────────────────────── */}
       {moreOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true" aria-label="Más opciones">
-          <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
-          <div className="relative w-full rounded-t-[28px] bg-salon-bg shadow-2xl pb-safe animate-[sheetUp_220ms_ease-out]">
-            <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-salon-brown/15" aria-hidden="true" />
-            <div className="p-4 space-y-3">
-              <ul className="overflow-hidden rounded-2xl bg-white divide-y divide-salon-brown/5">
-                {BUSINESS.map((item) => (
-                  <li key={item.href}>
-                    <Link href={item.href} className={sheetRowClass(active(item.href))}>
-                      <Icon name={item.icon} className="w-5 h-5 text-salon-terracotta" />
-                      <span className="flex-1">{item.label}</span>
-                      <span className="text-salon-gray/50" aria-hidden="true">›</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <ul className="overflow-hidden rounded-2xl bg-white divide-y divide-salon-brown/5">
-                <li>
-                  <button type="button" onClick={toggle} className={sheetRowClass(false)}>
-                    <Icon name={hidden ? "eyeOff" : "eye"} className="w-5 h-5 text-salon-olive" />
-                    <span className="flex-1 text-left">Ocultar montos</span>
-                    <span
-                      className={`relative h-[26px] w-[44px] rounded-full transition-colors ${hidden ? "bg-salon-olive" : "bg-salon-gray/30"}`}
-                      aria-hidden="true"
-                    >
-                      <span className={`absolute top-0.5 left-0.5 h-[22px] w-[22px] rounded-full bg-white shadow transition-transform ${hidden ? "translate-x-[18px]" : ""}`} />
-                    </span>
-                  </button>
-                </li>
-                {studio.features.publicBooking && (
-                  <li>
-                    <a href={PUBLIC_SITE_URL} target="_blank" rel="noopener noreferrer" className={sheetRowClass(false)}>
-                      <Icon name="globe" className="w-5 h-5 text-salon-gray" />
-                      <span className="flex-1">Ver sitio de reservas</span>
-                    </a>
-                  </li>
-                )}
-              </ul>
-              <ul className="overflow-hidden rounded-2xl bg-white">
-                <li>
-                  <Link href="/cambiar-contrasena" className={sheetRowClass(false)}>
-                    <Icon name="key" className="w-5 h-5 text-salon-gray" />
-                    <span className="flex-1">Cambiar contraseña</span>
-                    <span className="text-salon-gray/50" aria-hidden="true">›</span>
+          <button type="button" aria-label="Cerrar" className="ui-backdrop" onClick={() => setMoreOpen(false)} />
+          <div className="ui-sheet max-w-none pb-[calc(16px+env(safe-area-inset-bottom))]">
+            <div className="ui-grab" aria-hidden="true" />
+            <div className="px-4 pt-1">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="ui-ptitle text-[1.6rem]">más</h2>
+                <button type="button" className="ui-link" onClick={() => setMoreOpen(false)}>cerrar ×</button>
+              </div>
+              <div className="ui-ticket py-1">
+                {business.map((item) => (
+                  <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={menuRowClass}>
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                    <small className="ml-auto text-[.8rem] text-soft">{item.hint}</small>
                   </Link>
-                </li>
-              </ul>
-              <button type="button" onClick={logout} className="w-full rounded-2xl bg-white py-3.5 text-[15px] font-bold text-salon-terracotta active:bg-salon-terracotta/5">
-                Cerrar sesión
-              </button>
+                ))}
+                {studio.features.publicBooking && (
+                  <a href={PUBLIC_SITE_URL} target="_blank" rel="noopener noreferrer" className={menuRowClass}>
+                    <Icon name="globe" />
+                    <span>ver el sitio</span>
+                    <small className="ml-auto text-[.8rem] text-soft">se abre aparte</small>
+                  </a>
+                )}
+                <Link href="/cambiar-contrasena" className={menuRowClass}>
+                  <Icon name="key" />
+                  <span>cambiar contraseña</span>
+                </Link>
+                <button type="button" onClick={logout} className={`${menuRowClass} text-rose`}>
+                  <Icon name="logout" />
+                  <span>cerrar sesión</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -241,37 +262,44 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   );
 }
 
-function sideItemClass(active: boolean) {
-  return `group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-bold transition-all ${
-    active
-      ? "bg-white text-salon-brown shadow-[0_1px_3px_rgba(44,31,14,0.08)] ring-1 ring-salon-brown/[0.06]"
-      : "text-salon-brown/65 hover:bg-salon-brown/[0.035] hover:text-salon-brown"
+const menuRowClass =
+  "flex w-full min-h-[58px] items-center gap-3.5 px-4 text-left text-ink border-t border-dashed border-ink/[.14] first:border-t-0";
+
+function tabClass(active: boolean) {
+  return `grid content-center justify-items-center gap-0.5 rounded-[14px] text-[.78rem] ${
+    active ? "bg-petal text-ink" : "text-soft"
   }`;
 }
 
-function SideGroup({ items, isActive }: { items: NavItem[]; isActive: (href: string) => boolean }) {
+function TabLabel({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (
-    <ul className="space-y-0.5">
-      {items.map((item) => {
-        const active = isActive(item.href);
-        return (
-          <li key={item.href}>
-            <Link href={item.href} aria-current={active ? "page" : undefined} className={sideItemClass(active)}>
-              <Icon
-                name={item.icon}
-                className={`h-[18px] w-[18px] transition-colors ${active ? "text-salon-terracotta" : "text-salon-brown/45 group-hover:text-salon-brown/70"}`}
-              />
-              {item.label}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <span>
+      {active && <span className="mr-0.5 text-rose" aria-hidden="true">*</span>}
+      {children}
+    </span>
+  );
+}
+
+function SideLink({ item, active }: { item: NavItem; active: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-[46px] items-center gap-3 rounded-[14px] px-3 text-[.95rem] ${
+        active ? "bg-petal text-ink" : "text-soft hover:bg-ink/[.04] hover:text-ink"
+      }`}
+    >
+      <Icon name={item.icon} />
+      <span>
+        {active && <span className="mr-0.5 text-rose" aria-hidden="true">*</span>}
+        {item.label}
+      </span>
+    </Link>
   );
 }
 
 /**
- * Cuenta de quien inició sesión, abajo de la barra. Las acciones de cuenta
+ * Cuenta de quien inició sesión, abajo de la columna. Las acciones de cuenta
  * (privacidad, contraseña, salir) viven en un menú en lugar de ocupar cuatro
  * renglones fijos que competían con la navegación.
  */
@@ -307,33 +335,27 @@ function AccountMenu({
     };
   }, [open]);
 
-  const item = "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-bold text-salon-brown/80 hover:bg-salon-brown/[0.04] hover:text-salon-brown";
+  const item = "flex w-full min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-left text-[.92rem] text-ink hover:bg-ink/[.05]";
 
   return (
     <div ref={rootRef} className="relative">
       {open && (
-        <div role="menu" aria-label="Tu cuenta" className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl border border-salon-brown/[0.08] bg-white p-1.5 shadow-[0_12px_32px_-12px_rgba(44,31,14,0.3)]">
+        <div role="menu" aria-label="Tu cuenta" className="ui-ticket absolute bottom-full left-0 right-0 mb-2 p-1.5">
           <button type="button" role="menuitemcheckbox" aria-checked={hidden} onClick={onTogglePrivacy} className={item}>
-            <Icon name={hidden ? "eyeOff" : "eye"} className="h-[18px] w-[18px] text-salon-brown/50" />
-            <span className="flex-1">Ocultar montos</span>
-            <span aria-hidden="true" className={`relative h-5 w-8 rounded-full transition-colors ${hidden ? "bg-salon-olive" : "bg-salon-gray/25"}`}>
-              <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${hidden ? "translate-x-3" : ""}`} />
-            </span>
+            <span className="flex-1">ocultar montos</span>
+            <span aria-hidden="true" data-on={hidden} className="ui-switch scale-75 origin-right" />
           </button>
           {publicSiteUrl && (
             <a role="menuitem" href={publicSiteUrl} target="_blank" rel="noopener noreferrer" className={item}>
-              <Icon name="globe" className="h-[18px] w-[18px] text-salon-brown/50" />
-              Ver sitio de reservas
+              ver el sitio
             </a>
           )}
           <Link role="menuitem" href="/cambiar-contrasena" className={item}>
-            <Icon name="key" className="h-[18px] w-[18px] text-salon-brown/50" />
-            Cambiar contraseña
+            cambiar contraseña
           </Link>
-          <div className="my-1 h-px bg-salon-brown/[0.06]" />
-          <button type="button" role="menuitem" onClick={onLogout} className={`${item} text-salon-terracotta hover:text-salon-terracotta`}>
-            <Icon name="logout" className="h-[18px] w-[18px]" />
-            Cerrar sesión
+          <div className="my-1 h-px bg-ink/[.08]" />
+          <button type="button" role="menuitem" onClick={onLogout} className={`${item} text-rose`}>
+            cerrar sesión
           </button>
         </div>
       )}
@@ -343,41 +365,16 @@ function AccountMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-salon-brown/[0.035] ${open ? "bg-salon-brown/[0.035]" : ""}`}
+        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-ink/[.04] ${open ? "bg-ink/[.04]" : ""}`}
       >
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-salon-blush/60 text-sm font-black text-salon-brown">
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-petal text-sm font-semibold text-ink">
           {firstName.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-bold text-salon-brown">{firstName}</span>
-          <span className="block truncate text-[11px] text-salon-gray">{email}</span>
+          <span className="block truncate text-[.9rem] text-ink">{firstName}</span>
+          <span className="block truncate text-[.78rem] text-soft">{email}</span>
         </span>
-        {hidden && <Icon name="eyeOff" className="h-4 w-4 shrink-0 text-salon-olive" />}
-        <svg aria-hidden="true" className={`h-4 w-4 shrink-0 text-salon-brown/40 transition-transform ${open ? "" : "rotate-180"}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
       </button>
     </div>
   );
-}
-
-function tabClass(active: boolean) {
-  return `flex w-full flex-col items-center gap-0.5 pt-2 pb-1.5 text-[10px] font-bold tracking-wide transition-colors ${
-    active ? "text-salon-terracotta" : "text-salon-gray"
-  }`;
-}
-
-function TabLink({ item, active }: { item: NavItem; active: boolean }) {
-  return (
-    <Link href={item.href} aria-current={active ? "page" : undefined} className={tabClass(active)}>
-      <Icon name={item.icon} className="w-6 h-6" />
-      <span>{item.label}</span>
-    </Link>
-  );
-}
-
-function sheetRowClass(active: boolean) {
-  return `flex w-full items-center gap-3 px-4 py-3.5 text-[15px] font-bold text-salon-brown active:bg-salon-brown/5 ${
-    active ? "bg-salon-blush/20" : ""
-  }`;
 }

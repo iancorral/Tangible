@@ -36,7 +36,7 @@ interface Props {
   schedule: { startTime: string; endTime: string; isDayOff: boolean } | null;
   loading: boolean;
   isPast: boolean;
-  isCurrentDay: boolean;          // ← nuevo: hoy vs. otro día
+  isCurrentDay: boolean;
   moveModeId: string | null;
   onSlotClick: (time: string) => void;
   onAppointmentClick: (app: AgendaAppointment) => void;
@@ -50,18 +50,15 @@ const SLOT_MINUTES = 30;
 const ADMIN_START = 6 * 60;   // 06:00
 const ADMIN_END = 22 * 60;    // 22:00
 
-const PAYMENT_META: Record<string, { label: string; classes: string }> = {
-  PENDING: { label: "Pendiente", classes: "bg-salon-mustard-50 border-salon-mustard-200 text-salon-mustard-700" },
-  PARTIAL: { label: "Anticipo",  classes: "bg-blue-50 border-blue-200 text-blue-800" },
-  PAID:    { label: "Pagado",    classes: "bg-green-50 border-green-200 text-green-800" },
+const PAYMENT_META: Record<string, { label: string; tone: string }> = {
+  PENDING: { label: "pendiente", tone: "ui-st-pend" },
+  PARTIAL: { label: "anticipo", tone: "ui-st-dep" },
+  PAID: { label: "pagado", tone: "ui-st-paid" },
 };
 
 // Courtesy appointments have no payment state to report, so they get their own
 // look instead of borrowing one of the payment colours.
-const FREE_META = {
-  label: "Sin cobro",
-  classes: "bg-salon-lavender/10 border-salon-lavender/30 text-salon-brown",
-};
+const FREE_META = { label: "sin cobro", tone: "ui-st-free" };
 
 function timeToMinutes(t: string) {
   const [h, m] = t.split(":").map(Number);
@@ -95,7 +92,7 @@ export default function DayAgenda({
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-xs text-salon-gray animate-pulse uppercase tracking-widest">
+      <div className="p-8 text-center text-[13px] text-salon-gray animate-pulse lowercase">
         Cargando agenda...
       </div>
     );
@@ -129,6 +126,8 @@ export default function DayAgenda({
 
       rendered.add(app.id);
       rows.push(
+        <div key={`row-${app.id}`} className="grid grid-cols-[54px_minmax(0,1fr)] gap-2.5 border-t border-dashed border-ink/[.14] py-1.5">
+          <span className="pt-1 text-[.82rem] tabular-nums text-soft">{minutesToTimeLabel(appStart)}</span>
         <AppointmentCard
           key={`app-${app.id}`}
           app={app}
@@ -140,6 +139,7 @@ export default function DayAgenda({
           onMoveClick={() => onStartMove(app)}
           onCancelMove={onCancelMove}
         />
+        </div>
       );
 
       t += slotsSpan * SLOT_MINUTES;
@@ -153,47 +153,28 @@ export default function DayAgenda({
     const slotPast = isPast || (isCurrentDay && t < nowMinutes);
 
     rows.push(
-      <button
-        key={`slot-${t}`}
-        onClick={() => {
-          if (isDropTarget) onDropMove(label);
-          else onSlotClick(label);
-        }}
-        className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl border transition-all text-left group ${
-          isDropTarget
-            ? "border-2 border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100"
-            : slotPast
-            ? "border-dashed border-gray-200 hover:border-salon-gray/40 hover:bg-gray-50"
-            : "border-dashed border-salon-gray/15 hover:border-salon-olive hover:bg-salon-olive/5"
-        }`}
-      >
-        <span className={`text-[11px] font-black uppercase tracking-wider w-12 shrink-0 ${
-          isDropTarget
-            ? "text-blue-600"
-            : slotPast
-            ? "text-gray-300"
-            : !inPublicHours
-            ? "text-salon-gray/40"
-            : "text-salon-gray"
-        }`}>
-          {label}
-        </span>
-        <span className={`text-[10px] font-bold transition-opacity opacity-0 group-hover:opacity-100 ${
-          isDropTarget
-            ? "text-blue-600"
-            : slotPast
-            ? "text-salon-gray/60"
-            : "text-salon-olive"
-        }`}>
+      <div key={`slot-${t}`} className="grid min-h-[44px] grid-cols-[54px_minmax(0,1fr)] gap-2.5 border-t border-dashed border-ink/[.14] py-1.5">
+        <span className={`pt-1 text-[.82rem] tabular-nums ${slotPast || !inPublicHours ? "text-soft/60" : "text-soft"}`}>{label}</span>
+        <button
+          onClick={() => {
+            if (isDropTarget) onDropMove(label);
+            else onSlotClick(label);
+          }}
+          className={`rounded-[10px] px-2 text-left text-[.82rem] ${
+            isDropTarget
+              ? "bg-[#E1ECFC] text-[#1F4580] shadow-[inset_0_0_0_1.5px_#3D7FE0]"
+              : "text-ink/35 hover:bg-ink/[.04] hover:text-soft"
+          }`}
+        >
           {isDropTarget
-            ? "Soltar aquí"
+            ? "soltar aquí"
             : slotPast
-            ? "+ Registrar cita pasada"
+            ? "+ registrar cita pasada"
             : !inPublicHours
-            ? "+ Agregar (fuera de horario)"
-            : "+ Agregar cita"}
-        </span>
-      </button>
+            ? "+ fuera de horario"
+            : "+ agregar"}
+        </button>
+      </div>
     );
 
     t += SLOT_MINUTES;
@@ -203,41 +184,27 @@ export default function DayAgenda({
   const extras = confirmedApps.filter((a) => !rendered.has(a.id));
 
   return (
-    <div className="p-2 space-y-1.5 max-h-[560px] overflow-y-auto overscroll-contain lg:max-h-none lg:min-h-0 lg:flex-1">
+    <div>
       {isDayOff && (
-        <div className="bg-salon-blush/20 border border-salon-pink/30 rounded-xl px-3 py-2 text-[10px] text-salon-brown font-bold text-center mb-1">
-          Día cerrado al público — puedes agendar manualmente
-        </div>
+        <p className="ui-chip ui-chip-plain ui-st-off mb-2 w-full justify-center py-1.5">
+          Día cerrado al público: puedes agendar desde aquí.
+        </p>
       )}
 
       {moveModeId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 mb-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-blue-700 font-bold">
-              Toca un slot libre para mover la cita.
-            </span>
-            <button
-              onClick={onCancelMove}
-              className="text-[10px] text-blue-700 font-black underline ml-2 shrink-0"
-            >
-              Cancelar
-            </button>
+        <div className="ui-st-dep mb-2 rounded-xl px-3 py-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[.88rem]">Toca una hora libre para mover la cita.</span>
+            <button onClick={onCancelMove} className="ui-link min-h-[36px] text-inherit">cancelar</button>
           </div>
-          <p className="text-[9px] text-blue-500 font-bold mt-0.5">
-            Tip: navega a otro día en el calendario para mover entre días.
-          </p>
+          <p className="text-[.8rem] opacity-85">Para moverla a otro día, cambia el día en el calendario.</p>
         </div>
       )}
 
       {/* Hoy: revela las horas ya pasadas para registrar una cita olvidada. */}
       {hasEarlierToday && !moveModeId && (
-        <button
-          onClick={() => setShowEarlierToday((v) => !v)}
-          className="w-full text-[10px] font-black uppercase tracking-widest text-salon-olive border border-dashed border-salon-olive/30 rounded-xl px-3 py-2 hover:bg-salon-olive/5 transition-all"
-        >
-          {showEarlierToday
-            ? "Ocultar horas anteriores"
-            : "＋ Registrar cita anterior de hoy"}
+        <button onClick={() => setShowEarlierToday((v) => !v)} className="ui-link mb-1 text-[.88rem]">
+          {showEarlierToday ? "ocultar horas anteriores" : "registrar una cita de más temprano"}
         </button>
       )}
 
@@ -245,37 +212,33 @@ export default function DayAgenda({
 
       {extras.length > 0 && (
         <>
-          <p className="text-[9px] font-black text-salon-gray uppercase tracking-widest px-3 pt-2">
-            Otras citas del día
-          </p>
-          {extras.map((app) => (
-            <AppointmentCard
-              key={`extra-${app.id}`}
-              app={app}
-              past={isPast}
-              isMoving={moveModeId === app.id}
-              dimmed={moveModeId !== null && moveModeId !== app.id}
-              onClick={() => onAppointmentClick(app)}
-              onPaymentClick={() => onPaymentClick(app)}
-              onMoveClick={() => onStartMove(app)}
-              onCancelMove={onCancelMove}
-            />
-          ))}
+          <p className="ui-eyebrow mb-1 mt-3">{isCurrentDay && !showEarlierToday ? "más temprano hoy" : "otras citas del día"}</p>
+          <div className="space-y-2">
+            {extras.map((app) => (
+              <AppointmentCard
+                key={`extra-${app.id}`}
+                app={app}
+                past={isPast}
+                isMoving={moveModeId === app.id}
+                dimmed={moveModeId !== null && moveModeId !== app.id}
+                onClick={() => onAppointmentClick(app)}
+                onPaymentClick={() => onPaymentClick(app)}
+                onMoveClick={() => onStartMove(app)}
+                onCancelMove={onCancelMove}
+              />
+            ))}
+          </div>
         </>
       )}
 
       {cancelledApps.length > 0 && (
         <>
-          <p className="text-[9px] font-black text-salon-gray uppercase tracking-widest px-3 pt-3">
-            Canceladas ({cancelledApps.length})
-          </p>
-          {cancelledApps.map((app) => (
-            <CancelledCard
-              key={`cancel-${app.id}`}
-              app={app}
-              onClick={() => onAppointmentClick(app)}
-            />
-          ))}
+          <p className="ui-eyebrow mb-1 mt-4">canceladas ({cancelledApps.length})</p>
+          <div className="space-y-2">
+            {cancelledApps.map((app) => (
+              <CancelledCard key={`cancel-${app.id}`} app={app} onClick={() => onAppointmentClick(app)} />
+            ))}
+          </div>
         </>
       )}
     </div>
@@ -297,20 +260,15 @@ function CancelledCard({
     <button
       onClick={onClick}
       data-testid="agenda-cancelled"
-      className="w-full flex items-center gap-3 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 p-3 text-left opacity-75 hover:opacity-100 hover:border-salon-olive/40 transition-all"
+      className="flex w-full items-center gap-3 rounded-xl bg-ink/[.04] px-3 py-2.5 text-left text-soft hover:bg-ink/[.07]"
     >
-      <span className="text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg bg-gray-200 text-gray-500 shrink-0">
-        Cancelada
-      </span>
       <div className="min-w-0 flex-1">
-        <p className="font-black text-sm text-gray-500 line-through truncate">{app.clientName}</p>
-        <p className="text-[10px] font-bold text-gray-400 truncate">
+        <p className="truncate font-medium line-through">{app.clientName}</p>
+        <p className="truncate text-[.8rem]">
           {startLabel} · {app.services.map((s) => s.name).join(", ")}
         </p>
       </div>
-      <span className="text-[10px] font-black text-salon-olive uppercase tracking-wider shrink-0">
-        Restaurar ›
-      </span>
+      <span className="ui-link min-h-0 shrink-0 text-[.85rem]">restaurar</span>
     </button>
   );
 }
@@ -338,72 +296,63 @@ function AppointmentCard({
     ? FREE_META
     : PAYMENT_META[app.paymentStatus] ?? PAYMENT_META.PENDING;
 
-  // Las citas pasadas se muestran atenuadas (registro histórico), conservando
-  // los botones funcionales para poder ajustar pago/notas a posteriori.
-  const cardClasses = past
-    ? "bg-gray-50 border-gray-200 text-gray-500 opacity-75"
-    : payment.classes;
-
+  // Las citas pasadas se ven atenuadas (registro histórico), pero conservan
+  // los botones para ajustar el pago o las notas después.
   return (
-    <div data-testid="agenda-appt" className={`w-full rounded-2xl border-2 p-3 transition-all ${cardClasses} ${
-      isMoving ? "ring-2 ring-blue-400 ring-offset-2" : ""
-    } ${dimmed ? "opacity-40 pointer-events-none" : ""}`}>
+    <div
+      data-testid="agenda-appt"
+      className={`ui-block ${payment.tone} transition-opacity ${past ? "opacity-70" : ""} ${
+        isMoving ? "ring-2 ring-[#3D7FE0] ring-offset-2 ring-offset-paper" : ""
+      } ${dimmed ? "pointer-events-none opacity-40" : ""}`}
+    >
       <button onClick={onClick} className="w-full text-left">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="font-black text-sm truncate">{app.clientName}</p>
-            <p className="text-[10px] font-bold opacity-70 mt-0.5">{startLabel} – {endLabel} · {durationMin} min</p>
-            <div className="flex flex-wrap gap-1 mt-1.5">
-              {app.services.map((s) => (
-                <span key={s.id} className="text-[9px] px-1.5 py-0.5 bg-white/60 rounded-md font-bold">
-                  {s.name}
-                </span>
-              ))}
-            </div>
-          </div>
-          {free ? (
-            <FreeTag className="shrink-0" />
-          ) : (
-            <SensitiveAmount value={price} className="text-xs font-black shrink-0" />
-          )}
-        </div>
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block truncate text-[1.15rem] font-semibold leading-snug">{app.clientName}</span>
+            <small className="block text-[.8rem] opacity-85">
+              {startLabel} – {endLabel} · {durationMin} min
+            </small>
+            <small className="block text-[.8rem] opacity-85">{app.services.map((s) => s.name).join(", ")}</small>
+          </span>
+          {free ? <FreeTag className="shrink-0" /> : <SensitiveAmount value={price} className="ui-money shrink-0" />}
+        </span>
       </button>
 
-      <div className="flex items-center gap-2 mt-2 pt-2 border-t border-current/10">
-        {/* Pill de pago — clickeable */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <button
           onClick={(e) => { e.stopPropagation(); onPaymentClick(); }}
           data-testid="payment-pill"
-          className="text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg bg-white/70 hover:bg-white transition-all"
+          className="inline-flex min-h-[36px] items-center rounded-[10px] bg-paper/80 px-3 text-[.85rem] hover:bg-paper"
         >
           {payment.label}
-          {!free && app.paymentStatus === "PAID" && app.paymentMethod && METHOD_LABELS[app.paymentMethod]
+          {free
+            ? ""
+            : app.paymentStatus !== "PAID"
+            ? " · cobrar"
+            : app.paymentMethod && METHOD_LABELS[app.paymentMethod]
             ? ` · ${METHOD_LABELS[app.paymentMethod]}`
             : ""}
         </button>
 
-        {/* Botón mover — al estar moviendo, actúa como cancelar */}
+        {/* Mover: al estar moviendo, el mismo botón cancela */}
         <button
           onClick={(e) => { e.stopPropagation(); if (isMoving) onCancelMove(); else onMoveClick(); }}
-          className={`text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg transition-all ${
-            isMoving
-              ? "bg-red-100 text-red-700 hover:bg-red-200"
-              : "bg-white/70 hover:bg-white"
-          }`}
+          className="inline-flex min-h-[36px] items-center rounded-[10px] bg-paper/80 px-3 text-[.85rem] hover:bg-paper"
         >
-          {isMoving ? "✕ Cancelar" : "↕ Mover"}
+          {isMoving ? "cancelar" : "mover"}
         </button>
 
-        {/* WhatsApp — solo si la cita tiene teléfono */}
+        {/* WhatsApp: solo si la cita tiene teléfono */}
         {app.clientPhone && (
           <a
             href={`https://wa.me/${normalizeWhatsappPhone(app.clientPhone)}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="ml-auto w-7 h-7 bg-[#25D366] rounded-lg flex items-center justify-center hover:scale-110 transition-all shrink-0"
+            aria-label={`WhatsApp de ${app.clientName}`}
+            className="ui-btn-wa ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
           >
-            <WhatsAppIcon className="w-3.5 h-3.5 text-white" />
+            <WhatsAppIcon className="h-[18px] w-[18px]" />
           </a>
         )}
       </div>

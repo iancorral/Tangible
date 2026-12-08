@@ -40,7 +40,10 @@ npm run dev
 
 ## Pendientes
 
-- Rediseño con el sistema de la maqueta G en todo (sitio, reserva, panel): maquetas H (panel) e I (reserva) en `design/mockups/` esperando visto bueno de Tania. Las pruebas e2e son la red: ampliar a cobro, nueva cita, notas, horario, premios y tarjeta de sellos antes de tocar cada pantalla.
+- Panel rediseñado con la maqueta H (aprobada por Tania el 2026-12-07; sale directo a producción junto con la división de Ingresos en cobrado / por cobrar / por venir). Cómo está hecho: los colores de Tailwind salen de variables (`--c-*` en `globals.css`); el sitio público usa los de `:root` y `body:has(.panel)` los cambia por los de H, así que el sitio y `/rewards` no se tocan. Piezas comunes con prefijo `ui-` en `globals.css` y `src/components/admin/ui/` (`Sheet`, `Switch`). Letra Poppins (`src/app/fonts.ts`), letras de la dueña en `public/studios/tangible/lettering.webp`. Sin emojis ni símbolos tipo emoji en la interfaz.
+- Sitio público y reserva (maquetas G e I en `design/mockups/`, rama `chore/e2e-baseline`): se publican a fines de diciembre, cuando Tania lo presente con su video de año nuevo. Junto con eso, el trabajo de SEO local (Search Console, perfil de Google, páginas por servicio, JSON-LD, sitemap, reseñas). Falta elegir si agendar va fijo abajo o en el encabezado del celular.
+- Fotos de trabajos: las originales van en `fotos/` (fuera de git) y `node scripts/photos.mjs` las optimiza (WebP 480/960, sin metadatos) y mantiene `trabajos.json` (alt, set, hide editables). En la maqueta G salen al azar en cada visita. Al implementar en Next: destino `public/trabajos/`. Si las fotos crecen mucho o Tania quiere subirlas ella, evaluar subida desde el panel (Vercel Blob o similar).
+- Pruebas e2e por ampliar: horario, premios (sellos a mano) y activar tarjeta.
 - CSP de producción permite `'unsafe-eval'` y `'unsafe-inline'` en scripts (`next.config.ts`); endurecer con nonce.
 - `CRON_SECRET` está en `.env` pero ningún código lo usa: confirmar si sobra.
 - Confirmar si ya se hicieron los pasos 7 a 11 del subdominio (DNS, `ADMIN_HOST` en Vercel, reinstalar la app).

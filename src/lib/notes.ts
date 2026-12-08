@@ -5,15 +5,15 @@ import { chihuahuaToUTC, chihuahuaDateKey, formatChihuahuaTime } from "@/lib/tim
 // que el texto café siempre se lea bien. La base de datos guarda solo la clave;
 // las clases viven aquí para que Tailwind las detecte y el cliente nunca pueda
 // inyectar estilos arbitrarios.
+// Papelitos de la maqueta H. Las claves no cambian para no tocar notas ya
+// guardadas: HONEY ahora es lila y CLAY, mantequilla.
 export const NOTE_COLORS = {
-  CREAM: { label: "Crema",     card: "bg-white border-salon-gray/15",              swatch: "bg-white border-salon-gray/30" },
-  BLUSH: { label: "Rosa",      card: "bg-[#FBEAF2] border-salon-lavender/25",      swatch: "bg-[#F4C6DC] border-salon-lavender/40" },
-  // La clave sigue siendo HONEY para no tocar notas ya guardadas; el color
-  // dejó de ser amarillo y ahora es lila.
-  HONEY: { label: "Lila",      card: "bg-[#F1E8F5] border-[#B9A0CC]/40",           swatch: "bg-[#D9C6E6] border-[#B9A0CC]/60" },
-  SAGE:  { label: "Olivo",     card: "bg-[#EEF0E0] border-salon-olive/25",         swatch: "bg-[#CDD3A8] border-salon-olive/40" },
-  CLAY:  { label: "Terracota", card: "bg-[#F8E4DA] border-salon-terracotta/25",    swatch: "bg-[#EDB9A2] border-salon-terracotta/40" },
-  SKY:   { label: "Cielo",     card: "bg-[#E6EEF1] border-[#8FAAB6]/40",           swatch: "bg-[#B9CDD6] border-[#8FAAB6]/60" },
+  CREAM: { label: "Papel",       card: "bg-paper",     swatch: "bg-paper" },
+  BLUSH: { label: "Rosa",        card: "bg-[#FBE7E8]", swatch: "bg-[#F4C9CC]" },
+  HONEY: { label: "Lila",        card: "bg-[#F1E9F9]", swatch: "bg-[#D7C1EC]" },
+  SAGE:  { label: "Pistache",    card: "bg-[#EEF2DA]", swatch: "bg-[#DDE4B8]" },
+  CLAY:  { label: "Mantequilla", card: "bg-[#FBF4CD]", swatch: "bg-[#F4E79A]" },
+  SKY:   { label: "Cielo",       card: "bg-[#E5EDF8]", swatch: "bg-[#B5C8E6]" },
 } as const;
 
 export type NoteColor = keyof typeof NOTE_COLORS;
@@ -154,4 +154,35 @@ export function formatNoteTime(note: Pick<NoteDTO, "startAt" | "endAt" | "allDay
   if (!note.startAt || note.allDay) return "Todo el día";
   const start = formatChihuahuaTime(new Date(note.startAt));
   return note.endAt ? `${start}–${formatChihuahuaTime(new Date(note.endAt))}` : start;
+}
+
+/** Una nota con fecha ya pasó cuando terminó (las de todo el día duran hasta medianoche). */
+export function isNotePast(note: Pick<NoteDTO, "startAt" | "endAt">, now: Date = new Date()): boolean {
+  const end = note.endAt ?? note.startAt;
+  return end !== null && new Date(end).getTime() <= now.getTime();
+}
+
+/**
+ * Orden del tablero de notas: arriba las fijadas, luego lo que viene por fecha
+ * (lo más cercano primero) y después las notas sin fecha, de la más reciente a
+ * la más vieja. Las que ya pasaron se separan para ir al final, en gris, aunque
+ * estuvieran fijadas: ya no son algo por hacer.
+ */
+export function arrangeBoard(notes: NoteDTO[], now: Date = new Date()) {
+  const past: NoteDTO[] = [];
+  const pinned: NoteDTO[] = [];
+  const dated: NoteDTO[] = [];
+  const undated: NoteDTO[] = [];
+  for (const note of notes) {
+    if (isNotePast(note, now)) past.push(note);
+    else if (note.pinned) pinned.push(note);
+    else if (note.startAt) dated.push(note);
+    else undated.push(note);
+  }
+  const recentFirst = (a: NoteDTO, b: NoteDTO) => b.updatedAt.localeCompare(a.updatedAt);
+  pinned.sort(recentFirst);
+  dated.sort((a, b) => a.startAt!.localeCompare(b.startAt!));
+  undated.sort(recentFirst);
+  past.sort((a, b) => (b.startAt ?? "").localeCompare(a.startAt ?? ""));
+  return { pinned, others: [...dated, ...undated], past };
 }

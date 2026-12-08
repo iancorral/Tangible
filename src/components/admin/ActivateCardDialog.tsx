@@ -204,7 +204,7 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
   // Portal: se abre también desde dentro del cobro, que es otro modal.
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Activar la tarjeta de ${customerName}`}>
-      <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-ink/40" onClick={onClose} />
 
       <div className="relative w-full max-w-sm rounded-t-[28px] bg-white px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[28px]">
         <button type="button" onClick={onClose} aria-label="Cerrar" className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-salon-gray hover:bg-salon-brown/5">
@@ -220,28 +220,28 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
                 <path d="M20 6 9 17l-5-5" />
               </svg>
             </div>
-            <p className="text-lg font-black text-salon-brown">¡Tarjeta activada!</p>
+            <p className="text-lg font-semibold text-salon-brown">¡Tarjeta activada!</p>
             <p className="mt-1 text-sm text-salon-gray">
               {firstName} ya puede ver sus sellos en su celular. En cada cita, al acercar su celular al sticker, le cae su sello.
             </p>
-            <button type="button" onClick={onClose} className="mt-6 w-full rounded-2xl bg-salon-brown py-3.5 text-[11px] font-black uppercase tracking-widest text-white">
+            <button type="button" onClick={onClose} className="ui-btn mt-6 ui-btn-block">
               Listo
             </button>
           </div>
         ) : (
           <>
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-salon-terracotta">Tarjeta de sellos</p>
-            <h2 className="mt-1 pr-10 text-lg font-black leading-snug text-salon-brown">Activar la tarjeta de {firstName}</h2>
+            <p className="text-xs font-semibold lowercase text-salon-terracotta">Tarjeta de sellos</p>
+            <h2 className="mt-1 pr-10 text-lg font-semibold leading-snug text-salon-brown">Activar la tarjeta de {firstName}</h2>
             {mode === "link" && issued && !expired ? (
-              <div className="mt-5 rounded-3xl bg-salon-blush/30 px-5 py-6 text-center">
+              <div className="mt-5 rounded-[22px] bg-salon-blush/30 px-5 py-6 text-center">
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white">
                   <WhatsAppIcon className="h-6 w-6" />
                 </div>
-                <p className="text-sm font-black text-salon-brown">Enlace listo para {firstName}</p>
+                <p className="text-sm font-semibold text-salon-brown">Enlace listo para {firstName}</p>
                 <p className="mt-1 text-[12px] leading-relaxed text-salon-gray">
                   Mándale el mensaje en WhatsApp. Cuando lo abra, su tarjeta se activa y le caen sus sellos.
                 </p>
-                <p className="mt-2 text-[11px] text-salon-gray">
+                <p className="mt-2 text-[13px] text-salon-gray">
                   Un solo uso · vale hasta el{" "}
                   {new Date(issued.expiresAt).toLocaleString("es-MX", { weekday: "long", hour: "numeric", minute: "2-digit" })}
                 </p>
@@ -251,7 +251,7 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
                       href={chatUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-black uppercase tracking-widest text-salon-terracotta hover:text-salon-brown"
+                      className="text-[13px] font-semibold lowercase text-salon-terracotta hover:text-salon-brown"
                     >
                       Abrir WhatsApp otra vez
                     </a>
@@ -259,12 +259,12 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
                   <button
                     type="button"
                     onClick={copyLink}
-                    className="text-[11px] font-black uppercase tracking-widest text-salon-terracotta hover:text-salon-brown"
+                    className="text-[13px] font-semibold lowercase text-salon-terracotta hover:text-salon-brown"
                   >
                     {copied ? "¡Copiado!" : "Copiar enlace"}
                   </button>
                 </div>
-                <p className="mt-4 flex items-center justify-center gap-2 text-[11px] font-bold text-salon-olive">
+                <p className="mt-4 flex items-center justify-center gap-2 text-[13px] font-medium text-salon-olive">
                   <span className="relative flex h-2 w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-salon-olive/60" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-salon-olive" />
@@ -278,11 +278,11 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
                 Que lo escanee con la cámara de su celular.
               </p>
 
-              <div className="relative mx-auto mt-5 aspect-square w-full max-w-[240px] rounded-3xl border-2 border-salon-brown/10 bg-white p-4">
+              <div className="ui-ticket relative mx-auto mt-5 aspect-square w-full max-w-[240px] p-4">
                 {issued && !expired ? (
                   <QRCode value={qrValue} size={256} fgColor="#2C1F0E" bgColor="#FFFFFF" style={{ width: "100%", height: "100%" }} />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-center text-xs font-bold text-salon-gray">
+                  <div className="flex h-full items-center justify-center text-center text-[13px] font-medium text-salon-gray">
                     {busy ? "Generando…" : expired ? "Este código venció" : error ? "" : "Generando…"}
                   </div>
                 )}
@@ -290,12 +290,12 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
 
               {issued && !expired && (
                 <div className="mt-4 text-center">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-salon-gray">o en el sticker, este código</p>
-                  <p className="mt-1 text-3xl font-black tracking-[0.18em] text-salon-brown tabular-nums">{formatCode(issued.code)}</p>
-                  <p className="mt-1 text-[11px] text-salon-gray tabular-nums">
+                  <p className="text-xs font-medium lowercase text-salon-gray">o en el sticker, este código</p>
+                  <p className="mt-1 text-3xl font-semibold text-salon-brown tabular-nums">{formatCode(issued.code)}</p>
+                  <p className="mt-1 text-[13px] text-salon-gray tabular-nums">
                     Un solo uso · vence en {mm}:{String(ss).padStart(2, "0")}
                   </p>
-                  <p className="mt-3 flex items-center justify-center gap-2 text-[11px] font-bold text-salon-olive">
+                  <p className="mt-3 flex items-center justify-center gap-2 text-[13px] font-medium text-salon-olive">
                     <span className="relative flex h-2 w-2">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-salon-olive/60" />
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-salon-olive" />
@@ -308,7 +308,7 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
             )}
 
             {error && (
-              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-center text-xs font-bold text-red-700">
+              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-center text-[13px] font-medium text-red-700">
                 {error}
               </p>
             )}
@@ -318,7 +318,7 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
                 type="button"
                 onClick={sendLink}
                 disabled={busy}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] py-3.5 text-[11px] font-black uppercase tracking-widest text-white shadow-sm transition-colors hover:bg-[#1fb757] disabled:opacity-50"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] py-3.5 text-[13px] font-semibold lowercase text-white shadow-sm transition-colors hover:bg-[#1fb757] disabled:opacity-50"
               >
                 <WhatsAppIcon className="h-4 w-4" />
                 No está aquí: mandar por WhatsApp
@@ -329,7 +329,7 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
               type="button"
               onClick={issue}
               disabled={busy}
-              className="mt-2.5 w-full rounded-2xl border-2 border-salon-brown/15 py-3 text-[11px] font-black uppercase tracking-widest text-salon-brown transition-colors hover:bg-salon-brown/5 disabled:opacity-50"
+              className="ui-btn ui-btn-soft mt-2.5 disabled:opacity-50 ui-btn-block"
             >
               {mode === "link" ? "Mejor mostrarle el QR" : expired ? "Generar código nuevo" : "Generar otro código"}
             </button>

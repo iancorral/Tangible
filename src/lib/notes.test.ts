@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatNoteTime, isNoteEmpty, noteInputSchema, resolveSchedule, toScheduleInput } from "./notes";
+import { arrangeBoard, formatNoteTime, isNoteEmpty, isNotePast, noteInputSchema, resolveSchedule, toScheduleInput, type NoteDTO } from "./notes";
 
 const asDto = (s: ReturnType<typeof resolveSchedule>) => ({
   startAt: s.startAt?.toISOString() ?? null,
@@ -62,5 +62,37 @@ describe("noteInputSchema", () => {
   it("detecta notas vacías", () => {
     expect(isNoteEmpty({ title: " ", body: "\n", items: [{ text: " " }] })).toBe(true);
     expect(isNoteEmpty({ title: "", body: "", items: [{ text: "leche" }] })).toBe(false);
+  });
+});
+
+describe("arrangeBoard", () => {
+  const now = new Date("2026-12-07T18:00:00.000Z"); // 12:00 en Chihuahua
+  const note = (id: string, extra: Partial<NoteDTO> = {}): NoteDTO => ({
+    id, title: id, body: "", items: [], color: "CREAM", pinned: false, archived: false,
+    startAt: null, endAt: null, allDay: false, blocksSchedule: false,
+    createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z",
+    ...extra,
+  } as NoteDTO);
+
+  it("fijadas, luego por fecha próxima, luego sin fecha; las pasadas al final", () => {
+    const board = arrangeBoard([
+      note("sin fecha vieja", { updatedAt: "2026-11-01T00:00:00.000Z" }),
+      note("fisio el jueves", { startAt: "2026-12-10T15:00:00.000Z", endAt: "2026-12-10T16:00:00.000Z" }),
+      note("tianguis ayer", { startAt: "2026-12-06T16:00:00.000Z", endAt: "2026-12-06T17:00:00.000Z" }),
+      note("compras", { pinned: true }),
+      note("curso mañana", { startAt: "2026-12-08T16:00:00.000Z", endAt: "2026-12-08T17:00:00.000Z" }),
+      note("sin fecha nueva", { updatedAt: "2026-12-05T00:00:00.000Z" }),
+      note("fijada que ya pasó", { pinned: true, startAt: "2026-12-01T16:00:00.000Z", endAt: "2026-12-01T17:00:00.000Z" }),
+    ], now);
+    expect(board.pinned.map((n) => n.id)).toEqual(["compras"]);
+    expect(board.others.map((n) => n.id)).toEqual(["curso mañana", "fisio el jueves", "sin fecha nueva", "sin fecha vieja"]);
+    expect(board.past.map((n) => n.id)).toEqual(["tianguis ayer", "fijada que ya pasó"]);
+  });
+
+  it("una nota de todo el día sigue vigente hasta la medianoche", () => {
+    const today = resolveSchedule({ date: "2026-12-07", startTime: null, endTime: null, blocksSchedule: false });
+    const dto = { startAt: today.startAt!.toISOString(), endAt: today.endAt!.toISOString() };
+    expect(isNotePast(dto, now)).toBe(false);
+    expect(isNotePast(dto, new Date("2026-12-08T06:00:00.000Z"))).toBe(true);
   });
 });

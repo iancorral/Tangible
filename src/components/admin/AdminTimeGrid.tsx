@@ -41,17 +41,18 @@ export default function AdminTimeGrid({ selectedTime, onSelect, dayAppointments,
             type="button"
             onClick={() => onSelect(t)}
             title={conflict ? `Se cruza con ${conflict.clientName} (${conflict.startLabel}-${conflict.endLabel})` : undefined}
-            className={`py-2.5 text-sm font-bold rounded-xl border-2 transition-all relative ${
+            aria-pressed={selected}
+            className={`relative min-h-[48px] rounded-xl text-[.95rem] tabular-nums ${
               selected
-                ? "bg-salon-lavender text-white border-salon-lavender"
+                ? "bg-ink text-paper"
                 : conflict
-                ? "bg-salon-mustard-50 text-salon-mustard-700 border-salon-mustard-200 hover:border-salon-mustard-400"
-                : "bg-white text-salon-brown border-salon-gray/20 hover:border-salon-olive"
+                ? "ui-st-pend"
+                : "bg-salon-bg text-ink shadow-[inset_0_0_0_1.5px_rgb(42_36_33/.14)] hover:bg-ink/[.04]"
             }`}
           >
             {t}
             {conflict && !selected && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-salon-mustard-400 rounded-full border border-white" />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#E9A825]" aria-hidden="true" />
             )}
           </button>
         );
