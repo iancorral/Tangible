@@ -1,0 +1,2 @@
+# Los hooks corren con sh: con saltos de línea de Windows fallan.
+.husky/* text eol=lf
