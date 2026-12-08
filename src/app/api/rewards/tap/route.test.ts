@@ -11,6 +11,7 @@ const prismaMock = vi.hoisted(() => ({
   appointment: { findMany: vi.fn(), findUnique: vi.fn() },
   redemption: { findUnique: vi.fn() },
   stamp: { create: vi.fn(), findMany: vi.fn(), update: vi.fn(), count: vi.fn() },
+  customer: { findUnique: vi.fn() },
 }));
 const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined }));
 
@@ -20,7 +21,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { POST } from "./route";
-import { createDevicePass } from "@/lib/rewards-access";
+import { PASS_COOKIE, createDevicePass, readDevicePass } from "@/lib/rewards-access";
 
 const STUDIO_ID = "6a00000000000000000000aa";
 const CUSTOMER = "6a0000000000000000000c01";
@@ -58,6 +59,7 @@ beforeEach(() => {
   prismaMock.redemption.findUnique.mockResolvedValue(null);
   prismaMock.stamp.findMany.mockResolvedValue([]);
   prismaMock.stamp.create.mockResolvedValue({});
+  prismaMock.customer.findUnique.mockResolvedValue({ id: CUSTOMER });
   prismaMock.stamp.count.mockResolvedValue(1);
 });
 
@@ -126,5 +128,28 @@ describe("POST /api/rewards/tap", () => {
     cookieJar.value = `${CUSTOMER}.${Date.now() + 86400000}.firma-falsa`;
     expect((await tapAt("2026-10-13T22:30:00Z")).status).toBe(401);
     expect(prismaMock.stamp.create).not.toHaveBeenCalled();
+  });
+
+  it("cada apertura renueva el pase otros 180 días", async () => {
+    // Pase activado hace 170 días: le quedan 10.
+    vi.setSystemTime(new Date("2026-04-26T22:00:00Z"));
+    cookieJar.value = createDevicePass(CUSTOMER) ?? undefined;
+
+    vi.setSystemTime(new Date("2026-10-13T18:00:00Z"));
+    const res = await POST();
+    const renewed = res.cookies.get(PASS_COOKIE)?.value;
+    expect(renewed).toBeTruthy();
+
+    // A los 100 días el pase viejo ya venció, el renovado sigue sirviendo.
+    vi.setSystemTime(new Date("2027-01-21T18:00:00Z"));
+    expect(readDevicePass(cookieJar.value)).toBeNull();
+    expect(readDevicePass(renewed)).toBe(CUSTOMER);
+  });
+
+  it("no renueva el pase de una ficha que ya no existe", async () => {
+    prismaMock.customer.findUnique.mockResolvedValue(null);
+    vi.setSystemTime(new Date("2026-10-13T18:00:00Z"));
+    const res = await POST();
+    expect(res.cookies.getAll()).toHaveLength(0);
   });
 });

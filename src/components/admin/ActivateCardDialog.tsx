@@ -291,7 +291,7 @@ export default function ActivateCardDialog({ customerId, customerName, onClose, 
               {issued && !expired && (
                 <div className="mt-4 text-center">
                   <p className="text-xs font-medium lowercase text-salon-gray">o en el sticker, este código</p>
-                  <p className="mt-1 text-3xl font-semibold text-salon-brown tabular-nums">{formatCode(issued.code)}</p>
+                  <p data-testid="claim-code" className="mt-1 text-3xl font-semibold text-salon-brown tabular-nums">{formatCode(issued.code)}</p>
                   <p className="mt-1 text-[13px] text-salon-gray tabular-nums">
                     Un solo uso · vence en {mm}:{String(ss).padStart(2, "0")}
                   </p>

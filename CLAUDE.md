@@ -12,7 +12,7 @@ Desde octubre 2026 el panel es **multi-estudio**: también lo usa iLoveMe (otro 
 - **MongoDB Atlas con Prisma 5** (`prisma/schema.prisma`). Sin migraciones SQL: los índices se aplican con `npx prisma db push`; los cambios de datos van en scripts de `scripts/` con simulacro por defecto y `--apply`.
 - **NextAuth 4** con JWT y bcrypt. Cada cuenta pertenece a un estudio; el estudio sale siempre de la sesión (`src/lib/tenant.ts`), nunca del navegador. `src/lib/tenant-guard.test.ts` falla si una consulta no filtra por estudio.
 - **Subdominio del panel** (`admin.<dominio>`) resuelto en `src/proxy.ts` (el antiguo `middleware.ts`). Detalle y orden de despliegue en [docs/studios-y-subdominio.md](docs/studios-y-subdominio.md).
-- **Tarjeta de sellos:** activación por QR, código de respaldo o enlace por WhatsApp; el celular de la clienta guarda un pase firmado con `REWARDS_PASS_SECRET`. El sticker NFC da el sello solo el día de su cita.
+- **Tarjeta de sellos:** activación por QR, código de respaldo o enlace por WhatsApp; el celular de la clienta guarda un pase firmado con `REWARDS_PASS_SECRET` (180 días, se renueva cada vez que abre la tarjeta). El sticker NFC solo tiene grabada la URL `/rewards`, sin datos; da el sello el día de su cita, desde 1 h antes.
 - **WhatsApp por enlace `wa.me`**, sin API de pago. Plantillas en `src/lib/whatsapp.ts`.
 - **Zona horaria** de Chihuahua (UTC-6) en `src/lib/timezone.ts`; no usar la del servidor.
 - **PWA solo para el panel** (ver `SETUP-PWA.md`): el sitio público no se instala.
@@ -48,7 +48,7 @@ npm run dev
 - Tania está probando el panel H con fondo hueso (desde el 2026-12-07). Si no se adapta, volver al diseño anterior conservando las funciones nuevas (ingresos divididos, notas, etc.); se decide en unos días. Animaciones del panel: clases `ui-page`, `ui-fade`, `ui-press` y `useSheetClose`, todas apagadas con reducir movimiento.
 - Sitio público y reserva (maquetas G e I en `design/mockups/`, rama `chore/e2e-baseline`): se publican a fines de diciembre, cuando Tania lo presente con su video de año nuevo. Junto con eso, el trabajo de SEO local (Search Console, perfil de Google, páginas por servicio, JSON-LD, sitemap, reseñas). Falta elegir si agendar va fijo abajo o en el encabezado del celular.
 - Fotos de trabajos: las originales van en `fotos/` (fuera de git) y `node scripts/photos.mjs` las optimiza (WebP 480/960, sin metadatos) y mantiene `trabajos.json` (alt, set, hide editables). En la maqueta G salen al azar en cada visita. Al implementar en Next: destino `public/trabajos/`. Si las fotos crecen mucho o Tania quiere subirlas ella, evaluar subida desde el panel (Vercel Blob o similar).
-- Pruebas e2e por ampliar: horario, premios (sellos a mano) y activar tarjeta.
+- Pruebas e2e por ampliar: horario y premios (sellos a mano, canjear). La activación de tarjeta y el sello por sticker ya tienen prueba (`e2e/rewards.spec.ts`).
 - CSP: ya sin `'unsafe-eval'` en producción; queda `'unsafe-inline'` en scripts. Quitarlo pide nonce, y eso obliga a que todas las páginas sean dinámicas (el sitio público hoy es estático). Evaluarlo junto con el sitio nuevo de diciembre.
 - Revisar fuera del código: 2FA en GitHub, Vercel y MongoDB Atlas; usuario de Atlas solo con `readWrite` a su base; respaldos de Atlas activos; alertas de Dependabot y escaneo de secretos encendidos en el repo.
 - `CRON_SECRET` está en `.env` pero ningún código lo usa: confirmar si sobra.
