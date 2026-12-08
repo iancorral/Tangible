@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSheetClose } from "@/hooks/useSheetClose";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { PrivacyToggle, usePrivacy } from "@/components/privacy";
@@ -125,13 +126,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     rememberStudio(studio.slug);
   }, [studio.slug]);
 
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [moreOpen]);
-
   const logout = async () => {
     // redirect:false + navegación propia: así el destino no depende de
     // NEXTAUTH_URL (que en local puede apuntar a producción).
@@ -221,42 +215,43 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
       {/* ── Hoja "más" (celular) ─────────────────────────────────────── */}
       {moreOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true" aria-label="Más opciones">
-          <button type="button" aria-label="Cerrar" className="ui-backdrop" onClick={() => setMoreOpen(false)} />
-          <div className="ui-sheet max-w-none pb-[calc(16px+env(safe-area-inset-bottom))]">
-            <div className="ui-grab" aria-hidden="true" />
-            <div className="px-4 pt-1">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="ui-ptitle text-[1.6rem]">más</h2>
-                <button type="button" className="ui-link" onClick={() => setMoreOpen(false)}>cerrar ×</button>
-              </div>
-              <div className="ui-ticket py-1">
-                {business.map((item) => (
-                  <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={menuRowClass}>
-                    <Icon name={item.icon} />
-                    <span>{item.label}</span>
-                    <small className="ml-auto text-[.8rem] text-soft">{item.hint}</small>
+        <MoreSheet onClose={() => setMoreOpen(false)}>
+          {(close) => (
+            <div className="ui-sheet max-w-none pb-[calc(16px+env(safe-area-inset-bottom))]">
+              <div className="ui-grab" aria-hidden="true" />
+              <div className="px-4 pt-1">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="ui-ptitle text-[1.6rem]">más</h2>
+                  <button type="button" className="ui-link" onClick={close}>cerrar ×</button>
+                </div>
+                <div className="ui-ticket py-1">
+                  {business.map((item) => (
+                    <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={menuRowClass}>
+                      <Icon name={item.icon} />
+                      <span>{item.label}</span>
+                      <small className="ml-auto text-[.8rem] text-soft">{item.hint}</small>
+                    </Link>
+                  ))}
+                  {studio.features.publicBooking && (
+                    <a href={PUBLIC_SITE_URL} target="_blank" rel="noopener noreferrer" className={menuRowClass}>
+                      <Icon name="globe" />
+                      <span>ver el sitio</span>
+                      <small className="ml-auto text-[.8rem] text-soft">se abre aparte</small>
+                    </a>
+                  )}
+                  <Link href="/cambiar-contrasena" className={menuRowClass}>
+                    <Icon name="key" />
+                    <span>cambiar contraseña</span>
                   </Link>
-                ))}
-                {studio.features.publicBooking && (
-                  <a href={PUBLIC_SITE_URL} target="_blank" rel="noopener noreferrer" className={menuRowClass}>
-                    <Icon name="globe" />
-                    <span>ver el sitio</span>
-                    <small className="ml-auto text-[.8rem] text-soft">se abre aparte</small>
-                  </a>
-                )}
-                <Link href="/cambiar-contrasena" className={menuRowClass}>
-                  <Icon name="key" />
-                  <span>cambiar contraseña</span>
-                </Link>
-                <button type="button" onClick={logout} className={`${menuRowClass} text-rose`}>
-                  <Icon name="logout" />
-                  <span>cerrar sesión</span>
-                </button>
+                  <button type="button" onClick={logout} className={`${menuRowClass} text-rose`}>
+                    <Icon name="logout" />
+                    <span>cerrar sesión</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          )}
+        </MoreSheet>
       )}
     </div>
   );
@@ -266,7 +261,7 @@ const menuRowClass =
   "flex w-full min-h-[58px] items-center gap-3.5 px-4 text-left text-ink border-t border-dashed border-ink/[.14] first:border-t-0";
 
 function tabClass(active: boolean) {
-  return `grid content-center justify-items-center gap-0.5 rounded-[14px] text-[.78rem] ${
+  return `ui-press grid content-center justify-items-center gap-0.5 rounded-[14px] text-[.78rem] ${
     active ? "bg-petal text-ink" : "text-soft"
   }`;
 }
@@ -280,12 +275,36 @@ function TabLabel({ active, children }: { active: boolean; children: React.React
   );
 }
 
+/** Hoja "más": baja con animación al cerrarla con la x, el fondo o Esc. */
+function MoreSheet({ onClose, children }: { onClose: () => void; children: (close: () => void) => React.ReactNode }) {
+  const { closing, close } = useSheetClose(onClose);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  return (
+    <div
+      data-closing={closing || undefined}
+      className="lg:hidden fixed inset-0 z-50 flex items-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Más opciones"
+    >
+      <button type="button" aria-label="Cerrar" className="ui-backdrop" onClick={close} />
+      {children(close)}
+    </div>
+  );
+}
+
 function SideLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-[46px] items-center gap-3 rounded-[14px] px-3 text-[.95rem] ${
+      className={`ui-press flex min-h-[46px] items-center gap-3 rounded-[14px] px-3 text-[.95rem] ${
         active ? "bg-petal text-ink" : "text-soft hover:bg-ink/[.04] hover:text-ink"
       }`}
     >

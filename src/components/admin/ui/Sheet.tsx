@@ -2,6 +2,7 @@
 
 import { useEffect, useId, type ReactNode } from "react";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { useSheetClose } from "@/hooks/useSheetClose";
 
 interface Props {
   title: ReactNode;
@@ -23,18 +24,22 @@ interface Props {
 export default function Sheet({ title, eyebrow, onClose, children, size = "md", busy = false, zIndex = "z-50" }: Props) {
   const titleId = useId();
   useBodyScrollLock();
+  const { closing, close } = useSheetClose(onClose);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onClose();
+      if (e.key === "Escape" && !busy) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, busy]);
+  }, [close, busy]);
 
   return (
-    <div className={`fixed inset-0 ${zIndex} flex items-end justify-center sm:items-center sm:p-4`}>
-      <div className="ui-backdrop" onClick={busy ? undefined : onClose} aria-hidden="true" />
+    <div
+      data-closing={closing || undefined}
+      className={`fixed inset-0 ${zIndex} flex items-end justify-center sm:items-center sm:p-4`}
+    >
+      <div className="ui-backdrop" onClick={busy ? undefined : close} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
@@ -50,7 +55,7 @@ export default function Sheet({ title, eyebrow, onClose, children, size = "md", 
                 {title}
               </h2>
             </div>
-            <button type="button" onClick={onClose} disabled={busy} className="ui-link shrink-0 -mt-2">
+            <button type="button" onClick={close} disabled={busy} className="ui-link shrink-0 -mt-2">
               cerrar ×
             </button>
           </header>

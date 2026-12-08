@@ -291,6 +291,7 @@ export default function AdminDashboard() {
               ))}
             </div>
 
+            <div key={loading ? "loading" : filter} className="ui-fade">
             {loading ? (
               <div className="mt-4 space-y-2.5">
                 {[...Array(4)].map((_, i) => (
@@ -346,6 +347,7 @@ export default function AdminDashboard() {
                 </section>
               ))
             )}
+            </div>
           </section>
         </div>
 

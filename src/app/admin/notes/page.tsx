@@ -240,6 +240,7 @@ export default function NotesPage() {
         />
       </div>
 
+      <div key={loading ? "loading" : tab} className="ui-fade">
       {loading ? (
         <div className="columns-2 gap-3 md:columns-3 xl:columns-4">
           {[120, 80, 160, 96, 140, 72].map((h, i) => (
@@ -312,6 +313,7 @@ export default function NotesPage() {
       ) : (
         renderGrid(notes)
       )}
+      </div>
 
       {editor && (
         <NoteEditor

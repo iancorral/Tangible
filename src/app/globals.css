@@ -73,7 +73,8 @@
 /* Panel del estudio (maqueta H): mismos nombres de color, valores nuevos.
    Va en body para que también lo tomen las ventanas que se abren en portal. */
 body:has(.panel) {
-  --c-bg: 251 247 243;
+  /* Hueso: un poco más beige que el blanco de la maqueta para que canse menos. */
+  --c-bg: 245 239 230;
   --c-brown: 42 36 33;
   --c-black: 42 36 33;
   --c-gray: 107 93 84;
@@ -87,7 +88,7 @@ body:has(.panel) {
   --c-mustard-200: 240 211 130;
   --c-mustard-400: 233 168 37;
   --c-mustard-700: 107 75 8;
-  --c-paper: 255 253 249;
+  --c-paper: 252 249 243;
   --font-ui: var(--font-poppins), system-ui, sans-serif;
   --font-title: var(--font-poppins), system-ui, sans-serif;
   font-size: 15px;
@@ -257,7 +258,7 @@ a, button, [role="button"], label, summary { touch-action: manipulation; }
 
   /* Botones */
   .ui-btn {
-    @apply inline-flex items-center justify-center gap-2 min-h-[48px] px-[18px] rounded-[14px] bg-ink text-paper text-[15px] whitespace-nowrap no-underline cursor-pointer transition-[filter,opacity] disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 min-h-[48px] px-[18px] rounded-[14px] bg-ink text-paper text-[15px] whitespace-nowrap no-underline cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
   }
   .ui-btn:not(:disabled):hover { filter: brightness(1.12); }
   .ui-btn-soft { @apply bg-paper text-ink; box-shadow: inset 0 0 0 1.5px rgb(var(--c-ink) / .14); }
@@ -343,4 +344,32 @@ a, button, [role="button"], label, summary { touch-action: manipulation; }
 }
 
 @keyframes uiSheetUp { from { transform: translateY(40px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ui-sheet { animation: none; } }
+
+/* Movimiento del panel: corto, sin rebotes, solo para que se note qué cambió. */
+@layer components {
+  /* Al tocar, el botón cede un poco; los estados cambian con transición. */
+  .ui-btn, .ui-iconbtn, .ui-seg > button, .ui-tabs > button, .ui-choose > button, .ui-pick > button, .ui-press {
+    transition: transform .12s ease-out, background-color .2s, color .2s, box-shadow .2s, filter .2s, opacity .2s;
+  }
+  .ui-btn:not(:disabled):active, .ui-iconbtn:active, .ui-seg > button:active, .ui-tabs > button:active,
+  .ui-choose > button:active, .ui-pick > button:active, .ui-press:active { transform: scale(.97); }
+
+  /* Pantalla nueva y contenido que cambia (pestañas, día, datos que llegan) */
+  .ui-page { animation: uiPageIn .26s cubic-bezier(.2, .8, .3, 1); }
+  .ui-fade { animation: uiFade .22s ease-out; }
+  .ui-backdrop { animation: uiFade .22s ease-out; }
+
+  /* Salida de las hojas (useSheetClose) */
+  [data-closing] > .ui-backdrop { animation: uiFadeOut .18s ease-in forwards; }
+  [data-closing] > .ui-sheet { animation: uiSheetOut .18s ease-in forwards; }
+}
+@keyframes uiPageIn { from { opacity: 0; transform: translateY(8px); } }
+@keyframes uiFade { from { opacity: 0; } }
+@keyframes uiFadeOut { to { opacity: 0; } }
+@keyframes uiSheetOut { to { transform: translateY(40px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-sheet, .ui-page, .ui-fade, .ui-backdrop,
+  [data-closing] > .ui-backdrop, [data-closing] > .ui-sheet { animation: none; }
+  .panel *:active { transform: none !important; }
+}
