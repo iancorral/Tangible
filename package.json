@@ -15,7 +15,8 @@
     "studios:migrate": "node --env-file=.env node_modules/ts-node/dist/bin.js --project tsconfig.scripts.json scripts/migrate-studios.ts",
     "users:create": "node --env-file=.env node_modules/ts-node/dist/bin.js --project tsconfig.scripts.json scripts/create-user.ts",
     "notes:convert": "node --env-file=.env node_modules/ts-node/dist/bin.js --project tsconfig.scripts.json scripts/convert-appointments-to-notes.ts",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "prepare": "husky"
   },
   "dependencies": {
     "@prisma/client": "5.22.0",
@@ -39,6 +40,7 @@
     "autoprefixer": "10.4.23",
     "eslint": "9.39.2",
     "eslint-config-next": "16.4.6",
+    "husky": "9.1.7",
     "mongodb-memory-server-core": "11.3.0",
     "postcss": "8.5.23",
     "prisma": "5.22.0",

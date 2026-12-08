@@ -1,0 +1,39 @@
+# Actualizaciones de dependencias: un PR semanal con lo menor y parches agrupados;
+# los saltos mayores llegan sueltos para evaluarlos aparte (ver CLAUDE.md).
+# La espera (cooldown) evita instalar una versión recién publicada que luego
+# resulte comprometida; las alertas de seguridad no esperan.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Chihuahua
+    versioning-strategy: increase
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: America/Chihuahua
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore

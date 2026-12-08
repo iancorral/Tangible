@@ -1,0 +1,14 @@
+# Antes de subir: tipos, lint y pruebas. Si el push va a main (producción en
+# Vercel), también el recorrido e2e en UTC, igual que en GitHub.
+# Solo en una emergencia: git push --no-verify
+to_main=false
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then to_main=true; fi
+done
+
+npm run typecheck
+npm run lint
+npm test
+if [ "$to_main" = true ]; then
+  npm run e2e
+fi
