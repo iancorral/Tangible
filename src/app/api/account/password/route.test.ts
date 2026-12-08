@@ -6,6 +6,7 @@ const STUDIO = { id: "6a00000000000000000000bb", slug: "iloveme", name: "iLoveMe
 const prismaMock = vi.hoisted(() => ({
   studio: { findUnique: vi.fn() },
   user: { findUnique: vi.fn(), update: vi.fn() },
+  claimAttempt: { findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
 }));
 const sessionMock = vi.hoisted(() => vi.fn());
 
@@ -35,6 +36,9 @@ beforeEach(async () => {
     )
   );
   prismaMock.user.update.mockResolvedValue({});
+  prismaMock.claimAttempt.findUnique.mockResolvedValue(null);
+  prismaMock.claimAttempt.upsert.mockResolvedValue({ count: 1 });
+  prismaMock.claimAttempt.deleteMany.mockResolvedValue({ count: 0 });
 });
 
 describe("POST /api/account/password", () => {
@@ -72,5 +76,17 @@ describe("POST /api/account/password", () => {
     sessionMock.mockResolvedValue(null);
     const res = await post({ current: TEMP, next: "mi-clave-privada", confirm: "mi-clave-privada" });
     expect(res.status).toBe(401);
+  });
+
+  it("después de varios intentos fallidos pide esperar y no compara la contraseña", async () => {
+    prismaMock.claimAttempt.findUnique.mockResolvedValue({ count: 5 });
+    const res = await post({ current: TEMP, next: "mi-clave-privada", confirm: "mi-clave-privada" });
+    expect(res.status).toBe(429);
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+
+  it("una contraseña actual equivocada cuenta como intento", async () => {
+    await post({ current: "no-es-esta", next: "mi-clave-privada", confirm: "mi-clave-privada" });
+    expect(prismaMock.claimAttempt.upsert).toHaveBeenCalledTimes(1);
   });
 });

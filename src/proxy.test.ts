@@ -68,3 +68,24 @@ describe("proxy: sitio público", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 });
+
+describe("proxy: peticiones de otro sitio", () => {
+  const write = (url: string, origin: string | null, method = "POST") =>
+    proxy(
+      new NextRequest(new URL(url), {
+        method,
+        headers: { host: new URL(url).host, ...(origin ? { origin } : {}) },
+      })
+    );
+
+  it("rechaza un POST a la API que viene de otro dominio", () => {
+    const res = write("https://www.studiotangible.com.mx/api/bookings", "https://evil.example");
+    expect(res.status).toBe(403);
+  });
+
+  it("deja pasar el mismo dominio, las lecturas y las peticiones sin Origin", () => {
+    expect(write("https://www.studiotangible.com.mx/api/bookings", "https://www.studiotangible.com.mx").status).not.toBe(403);
+    expect(write("https://www.studiotangible.com.mx/api/services", "https://evil.example", "GET").status).not.toBe(403);
+    expect(write("https://www.studiotangible.com.mx/api/bookings", null).status).not.toBe(403);
+  });
+});

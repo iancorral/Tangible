@@ -27,9 +27,29 @@ function stripAdmin(pathname: string) {
   return pathname.slice(ADMIN_PREFIX.length) || "/";
 }
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * Una petición que cambia datos y viene de otra página (otro dominio) se
+ * rechaza: defensa contra CSRF además de las cookies SameSite. Los navegadores
+ * siempre mandan Origin en estas peticiones; sin Origin no viene de un navegador.
+ */
+export function isCrossSiteWrite(method: string, origin: string | null, host: string | null): boolean {
+  if (SAFE_METHODS.has(method.toUpperCase()) || !origin) return false;
+  try {
+    return new URL(origin).host.toLowerCase() !== (host ?? "").toLowerCase();
+  } catch {
+    return true;
+  }
+}
+
 export function proxy(request: NextRequest) {
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/") && isCrossSiteWrite(request.method, request.headers.get("origin"), host)) {
+    return NextResponse.json({ error: "Origen no permitido" }, { status: 403 });
+  }
 
   if (isAdminHost(host)) {
     if (isAdminPath(pathname)) {

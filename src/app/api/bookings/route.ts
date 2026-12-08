@@ -6,6 +6,7 @@ import { isSlotBookable } from '@/lib/availability';
 import { resolveCustomerId } from '@/lib/customers';
 import { getPublicStudio } from '@/lib/tenant';
 import { personNameSchema, phoneSchema } from '@/lib/validation';
+import { allowAttempt, clientIp, isRateLimited, RATE_RULES, recordAttempt } from '@/lib/rate-limit';
 
 const bookingSchema = z.object({
   clientName: personNameSchema,
@@ -23,11 +24,18 @@ const bookingSchema = z.object({
   website_url: z.string().optional().or(z.literal('')),
 });
 
+const TOO_MANY = "Ya recibimos varias solicitudes. Escríbenos por WhatsApp para apartar tu cita.";
+
 export async function POST(req: Request) {
   try {
+    // Sin límite, cualquiera podría llenar la agenda del estudio con citas falsas.
+    if (!(await allowAttempt(RATE_RULES.bookingIp, clientIp(req)))) {
+      return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+    }
+
     const body = await req.json();
 
-    if (body.website_url && body.website_url.length > 0) {
+    if (typeof body?.website_url === "string" && body.website_url.length > 0) {
       console.warn("Bot detectado y bloqueado.");
       return NextResponse.json({ message: "Procesado" }, { status: 200 }); 
     }
@@ -43,6 +51,10 @@ export async function POST(req: Request) {
     }
 
     const { serviceIds, date, clientName, clientPhone } = validation.data;
+
+    if (await isRateLimited(RATE_RULES.bookingPhone, clientPhone)) {
+      return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+    }
 
     // Las reservas públicas siempre son del estudio dueño del sitio (Tangible).
     const studio = await getPublicStudio();
@@ -88,7 +100,9 @@ export async function POST(req: Request) {
       }
     });
 
-    return NextResponse.json(appointment, { status: 201 });
+    // Por teléfono cuenta citas creadas, no intentos. La respuesta no lleva datos internos.
+    await recordAttempt(RATE_RULES.bookingPhone, clientPhone);
+    return NextResponse.json({ ok: true, id: appointment.id }, { status: 201 });
 
   } catch (error) {
     console.error("Error crítico:", error);

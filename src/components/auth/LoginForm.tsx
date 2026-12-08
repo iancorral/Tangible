@@ -46,7 +46,11 @@ export default function LoginForm({
     });
 
     if (result?.error) {
-      setError("Credenciales incorrectas");
+      setError(
+        result.error === "too-many-attempts"
+          ? "Demasiados intentos. Espera 15 minutos y vuelve a probar."
+          : "Credenciales incorrectas"
+      );
       setLoading(false);
     } else {
       router.push(homeHref);

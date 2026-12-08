@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 
+// 'unsafe-eval' solo lo pide `next dev` (recarga en caliente); el build no.
+// 'unsafe-inline' sigue en scripts hasta pasar a nonce (ver CLAUDE.md).
+const isDev = process.env.NODE_ENV !== "production";
+const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])].join(" ");
+
+// Páginas privadas: que ningún buscador las guarde.
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+
 const nextConfig: NextConfig = {
   // El botón flotante de Next (solo en `next dev`) tapaba la cuenta en la
   // barra lateral y salía en cada captura. Producción nunca lo muestra.
@@ -16,15 +24,24 @@ const nextConfig: NextConfig = {
         source: "/rewards",
         headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }],
       },
+      { source: "/admin/:path*", headers: NOINDEX },
+      { source: "/admin", headers: NOINDEX },
+      { source: "/login", headers: NOINDEX },
+      { source: "/cambiar-contrasena", headers: NOINDEX },
+      { source: "/rewards/:path*", headers: NOINDEX },
+      { source: "/rewards", headers: NOINDEX },
+      // En el subdominio del panel todo es privado.
+      { source: "/:path*", has: [{ type: "host", value: "admin\\..*" }], headers: NOINDEX },
       {
         source: "/(.*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "origin-when-cross-origin" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
           },
           {
             key: "Strict-Transport-Security",
@@ -34,12 +51,15 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              `script-src ${scriptSrc}`,
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob:",
               "font-src 'self'",
-              "connect-src 'self' https://wa.me https://api.whatsapp.com",
+              "connect-src 'self'",
               "frame-ancestors 'none'",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
             ].join("; "),
           },
         ],

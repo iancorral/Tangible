@@ -19,6 +19,9 @@ Desde octubre 2026 el panel es **multi-estudio**: también lo usa iLoveMe (otro 
 - **Tailwind 3**, tonos miel (se quitó el amarillo fuerte). Modo privacidad para ocultar montos en el panel.
 - **Vitest** con Prisma simulado (no toca la base). CI en `.github/workflows/ci.yml`: typecheck, lint y pruebas.
 - Versiones exactas en `package.json`.
+- **Seguridad:** límites de intentos guardados en MongoDB (`src/lib/rate-limit.ts`, colección `ClaimAttempt`, llaves con hash): login (10 fallidos por IP y por correo cada 15 min), reservas públicas (5 por hora por IP, 3 al día por teléfono), cambio de contraseña y canje de tarjeta. `src/proxy.ts` rechaza escrituras a `/api` que vengan de otro dominio. CSP sin `unsafe-eval` en producción, `noindex` en panel, login y tarjeta.
+- **Hook `pre-push` (Husky):** antes de cada push corre typecheck, lint y pruebas; si el destino es `main` (producción), también el e2e. `--no-verify` solo en emergencias y nunca desde Claude.
+- **Dependabot** (`.github/dependabot.yml`): PR semanal con menores y parches agrupados, mayores aparte, con espera de días tras cada versión nueva.
 
 ## Cómo trabajar aquí
 
@@ -46,7 +49,8 @@ npm run dev
 - Sitio público y reserva (maquetas G e I en `design/mockups/`, rama `chore/e2e-baseline`): se publican a fines de diciembre, cuando Tania lo presente con su video de año nuevo. Junto con eso, el trabajo de SEO local (Search Console, perfil de Google, páginas por servicio, JSON-LD, sitemap, reseñas). Falta elegir si agendar va fijo abajo o en el encabezado del celular.
 - Fotos de trabajos: las originales van en `fotos/` (fuera de git) y `node scripts/photos.mjs` las optimiza (WebP 480/960, sin metadatos) y mantiene `trabajos.json` (alt, set, hide editables). En la maqueta G salen al azar en cada visita. Al implementar en Next: destino `public/trabajos/`. Si las fotos crecen mucho o Tania quiere subirlas ella, evaluar subida desde el panel (Vercel Blob o similar).
 - Pruebas e2e por ampliar: horario, premios (sellos a mano) y activar tarjeta.
-- CSP de producción permite `'unsafe-eval'` y `'unsafe-inline'` en scripts (`next.config.ts`); endurecer con nonce.
+- CSP: ya sin `'unsafe-eval'` en producción; queda `'unsafe-inline'` en scripts. Quitarlo pide nonce, y eso obliga a que todas las páginas sean dinámicas (el sitio público hoy es estático). Evaluarlo junto con el sitio nuevo de diciembre.
+- Revisar fuera del código: 2FA en GitHub, Vercel y MongoDB Atlas; usuario de Atlas solo con `readWrite` a su base; respaldos de Atlas activos; alertas de Dependabot y escaneo de secretos encendidos en el repo.
 - `CRON_SECRET` está en `.env` pero ningún código lo usa: confirmar si sobra.
 - Confirmar si ya se hicieron los pasos 7 a 11 del subdominio (DNS, `ADMIN_HOST` en Vercel, reinstalar la app).
 - Saltos mayores pendientes de evaluar: Prisma 5 → 7 (revisar soporte de MongoDB), Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 7.

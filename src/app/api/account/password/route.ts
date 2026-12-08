@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { getPanelSession } from "@/lib/tenant";
 import { changePasswordSchema } from "@/lib/password-policy";
+import { isRateLimited, RATE_RULES, recordAttempt } from "@/lib/rate-limit";
 
 /**
  * Cambia la contraseña de la cuenta con sesión. Funciona también con una
@@ -29,10 +30,16 @@ export async function POST(req: Request) {
   }
   const { current, next } = parsed.data;
 
+  // Con una sesión robada no se puede adivinar la contraseña actual a fuerza de intentos.
+  if (await isRateLimited(RATE_RULES.passwordUser, session.userId)) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera 15 minutos." }, { status: 429 });
+  }
+
   try {
     // La cuenta propia, por el id de la sesión firmada.
     const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { password: true } });
     if (!user || !(await bcrypt.compare(current, user.password))) {
+      await recordAttempt(RATE_RULES.passwordUser, session.userId);
       return NextResponse.json({ error: "La contraseña actual no es correcta" }, { status: 400 });
     }
 
