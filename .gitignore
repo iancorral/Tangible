@@ -57,3 +57,6 @@ tangiblefixes.patch
 /playwright-report/
 /blob-report/
 /e2e/.auth/
+
+# Fotos originales del estudio (pesadas, fuera del repo)
+fotos/

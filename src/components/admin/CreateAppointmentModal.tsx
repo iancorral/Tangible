@@ -290,7 +290,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
     return (
       <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto">
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative z-10 bg-white w-full max-w-lg rounded-3xl border-2 border-salon-olive/30 shadow-xl my-6">
+        <div role="dialog" aria-modal="true" className="relative z-10 bg-white w-full max-w-lg rounded-3xl border-2 border-salon-olive/30 shadow-xl my-6">
           <div className="p-8 text-center space-y-5">
             <div className="w-16 h-16 mx-auto rounded-full bg-salon-olive/10 flex items-center justify-center">
               <svg className="w-8 h-8 text-salon-olive" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
@@ -347,7 +347,7 @@ export default function CreateAppointmentModal({ onClose, onCreated, preselected
         onClick={onClose}
       />
 
-      <div className="relative z-10 bg-white w-full max-w-lg rounded-3xl border-2 border-salon-olive/30 shadow-xl my-6">
+      <div role="dialog" aria-modal="true" className="relative z-10 bg-white w-full max-w-lg rounded-3xl border-2 border-salon-olive/30 shadow-xl my-6">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-salon-olive/10">
           <div>

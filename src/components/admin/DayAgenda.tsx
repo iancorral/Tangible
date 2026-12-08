@@ -296,6 +296,7 @@ function CancelledCard({
   return (
     <button
       onClick={onClick}
+      data-testid="agenda-cancelled"
       className="w-full flex items-center gap-3 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 p-3 text-left opacity-75 hover:opacity-100 hover:border-salon-olive/40 transition-all"
     >
       <span className="text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg bg-gray-200 text-gray-500 shrink-0">
@@ -344,7 +345,7 @@ function AppointmentCard({
     : payment.classes;
 
   return (
-    <div className={`w-full rounded-2xl border-2 p-3 transition-all ${cardClasses} ${
+    <div data-testid="agenda-appt" className={`w-full rounded-2xl border-2 p-3 transition-all ${cardClasses} ${
       isMoving ? "ring-2 ring-blue-400 ring-offset-2" : ""
     } ${dimmed ? "opacity-40 pointer-events-none" : ""}`}>
       <button onClick={onClick} className="w-full text-left">
@@ -372,6 +373,7 @@ function AppointmentCard({
         {/* Pill de pago — clickeable */}
         <button
           onClick={(e) => { e.stopPropagation(); onPaymentClick(); }}
+          data-testid="payment-pill"
           className="text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg bg-white/70 hover:bg-white transition-all"
         >
           {payment.label}

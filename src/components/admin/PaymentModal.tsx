@@ -133,7 +133,7 @@ export default function PaymentModal({
         onClick={onClose}
       />
 
-      <div className="relative z-10 my-auto bg-white w-full max-w-sm rounded-3xl border-2 border-salon-olive/20 shadow-xl p-6">
+      <div role="dialog" aria-modal="true" className="relative z-10 my-auto bg-white w-full max-w-sm rounded-3xl border-2 border-salon-olive/20 shadow-xl p-6">
         <div className="flex justify-between items-start mb-5">
           <div>
             <h3 className="font-black text-salon-brown uppercase tracking-wider">
