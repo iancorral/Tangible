@@ -51,6 +51,9 @@ const env = {
   ADMIN_HOST: "",
   GOOGLE_REVIEW_URL: "",
   E2E_PORT: String(PORT),
+  // Como Vercel y GitHub: el servidor en UTC. Con la hora de México en la PC,
+  // los errores de "el servidor cree que ya es mañana" no salían aquí.
+  TZ: "UTC",
 };
 
 let exitCode = 0;

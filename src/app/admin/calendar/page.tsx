@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
+import { useHydrated } from "@/hooks/useHydrated";
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval,
   isSameMonth, isSameDay, isToday, isBefore, startOfDay,
@@ -322,6 +323,8 @@ function CalendarContent() {
             </div>
           </header>
 
+          {/* El día elegido entra con un fundido corto al cambiar de fecha. */}
+          <div key={selectedDate.toDateString()} className="ui-fade">
           {/* NOTAS DEL DÍA */}
           {selectedDayNotes.length > 0 && (
             <ul className="mb-2 space-y-1.5">
@@ -360,6 +363,7 @@ function CalendarContent() {
             }}
             onCancelMove={() => setMoveModeId(null)}
           />
+          </div>
         </div>
       </div>
 
@@ -444,8 +448,13 @@ function CalendarContent() {
 }
 
 export default function CalendarPage() {
+  // Todo el calendario parte de "hoy" en el reloj del celular; se arma solo en
+  // el navegador para no chocar con el día del servidor (UTC).
+  const hydrated = useHydrated();
+  const fallback = <div className="min-h-[60dvh]" />;
+  if (!hydrated) return fallback;
   return (
-    <Suspense fallback={<div className="min-h-[60dvh]" />}>
+    <Suspense fallback={fallback}>
       <CalendarContent />
     </Suspense>
   );
