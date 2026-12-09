@@ -54,4 +54,10 @@ npm run dev
 - `CRON_SECRET` está en `.env` pero ningún código lo usa: confirmar si sobra.
 - Confirmar si ya se hicieron los pasos 7 a 11 del subdominio (DNS, `ADMIN_HOST` en Vercel, reinstalar la app).
 - Saltos mayores pendientes de evaluar: Prisma 5 → 7 (revisar soporte de MongoDB), Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 7.
+- Auditoría del 2026-12-08 (rama `feat/panel-method-colors` ya quitó los IDs de citas de `/api/services` y `excludeId` de `/api/availability`). Queda, por prioridad:
+  - Alta: una clienta puede darse sellos sola reservando en línea una cita para la siguiente hora y tocando `/api/rewards/tap` desde su casa (`claimTapStamp` acepta cualquier cita de hoy). Decidir con Tania: sello solo en citas confirmadas por ella o creadas desde el panel, y máximo un sello por día.
+  - Media: los límites de intentos se pueden rebasar con peticiones en paralelo (revisan antes de contar; el `upsert` en MongoDB no es atómico y con P2002 deja pasar). Con 10 contraseñas falsas por correo cualquiera bloquea el login de Tania. Reservas falsas sin fecha máxima ni Turnstile.
+  - Baja: topes a montos en pago y creación de cita, `offset` de ingresos sin límite, horas inválidas en días bloqueados, contraseña de más de 72 bytes (bcrypt corta), pase de tarjeta sin revocación individual, `mongodb` vulnerable solo en el e2e (`mongodb-memory-server`), y revisar si "Dania Peña / 614 270 8576" en pruebas es una clienta real.
+- Dominio: `studiotangible.com.mx` redirige a `www` con 307 (temporal); cambiarlo a permanente (308) en Vercel → Domains. No hay `robots.txt` ni `sitemap.xml` (van con el sitio nuevo).
+- Número de WhatsApp: el del sitio es el personal de Tania y viaja dentro del JS público. Recomendado: segunda línea (eSIM) solo para WhatsApp Business; mientras tanto, armar el enlace `wa.me` en el servidor.
 - Reescribir los efectos marcados con `eslint-disable-next-line react-hooks/set-state-in-effect` cuando se toquen esos componentes.
