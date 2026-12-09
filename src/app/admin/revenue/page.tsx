@@ -26,12 +26,13 @@ type RevenueData = {
   completedCount: number;
 };
 
-// Cada método en su propio ticket neutro; el color queda para los estados de pago.
-const METHOD_CONFIG: Record<CollectedMethod, { label: string; color: string; border: string; text: string }> = {
-  CASH:        { label: "efectivo",      color: "bg-paper", border: "border-ink/[.14]", text: "text-ink" },
-  TRANSFER:    { label: "transferencia", color: "bg-paper", border: "border-ink/[.14]", text: "text-ink" },
-  CARD:        { label: "tarjeta",       color: "bg-paper", border: "border-ink/[.14]", text: "text-ink" },
-  UNSPECIFIED: { label: "sin método",    color: "bg-paper", border: "border-ink/[.14]", text: "text-soft" },
+// Cada forma de pago con su tono (clases ui-pm-* en globals.css) para
+// distinguirlas de un vistazo; "sin método" queda neutro.
+const METHOD_CONFIG: Record<CollectedMethod, { label: string; tone: string }> = {
+  CASH:        { label: "efectivo",      tone: "ui-pm ui-pm-cash" },
+  TRANSFER:    { label: "transferencia", tone: "ui-pm ui-pm-transfer" },
+  CARD:        { label: "tarjeta",       tone: "ui-pm ui-pm-card" },
+  UNSPECIFIED: { label: "sin método",    tone: "ui-pm" },
 };
 
 function RevenueContent() {
@@ -175,7 +176,7 @@ function RevenueContent() {
               <div className="flex gap-x-4 gap-y-1 mt-3 flex-wrap">
                 {COLLECTED_METHODS.map((method) =>
                   summary.collected[method] > 0 ? (
-                    <span key={method} className={`text-[13px] font-medium ${METHOD_CONFIG[method].text}`}>
+                    <span key={method} className={`${METHOD_CONFIG[method].tone} ui-pm-ink ui-pm-dot text-[13px] font-medium`}>
                       {METHOD_CONFIG[method].label}: <SensitiveAmount value={summary.collected[method]} />
                     </span>
                   ) : null
@@ -239,11 +240,11 @@ function RevenueContent() {
 
             {/* Cobrado por forma de pago, lado a lado en escritorio. */}
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-              {byMethod.map(({ method, label, color, border, text, entries: list, total }) => (
-                <section key={method} className={`rounded-2xl border-[1.5px] ${border} ${color} overflow-hidden`}>
-                  <div className={`flex items-center justify-between px-5 py-3 border-b ${border}`}>
-                    <span className={`text-[13px] font-semibold lowercase ${text}`}>{label}</span>
-                    <SensitiveAmount value={total} className={`text-base font-semibold ${text}`} />
+              {byMethod.map(({ method, label, tone, entries: list, total }) => (
+                <section key={method} className={`${tone} ui-pm-box`} data-testid={`revenue-method-${method}`}>
+                  <div className="ui-pm-head flex items-center justify-between px-5 py-3">
+                    <span className="ui-pm-dot text-[13px] font-semibold lowercase">{label}</span>
+                    <SensitiveAmount value={total} className="text-base font-semibold" />
                   </div>
                   <ul className="divide-y divide-white/60">
                     {list.map((e) => (

@@ -279,6 +279,17 @@ a, button, [role="button"], label, summary { touch-action: manipulation; }
   .ui-label { @apply block text-[.82rem] text-soft mb-1.5; }
   .ui-money { font-variant-numeric: tabular-nums; }
 
+  /* Formas de pago: tonos apagados (salvia, pizarra, malva) para no
+     confundirse con los de estado, que son más vivos. Contraste AA. */
+  .ui-pm { --pm-bg: rgb(var(--c-paper)); --pm-line: rgb(var(--c-ink) / .14); --pm-ink: rgb(var(--c-soft)); --pm-dot: rgb(var(--c-soft) / .5); }
+  .ui-pm-cash { --pm-bg: #EDF1E4; --pm-line: #CCD8B8; --pm-ink: #3E5527; --pm-dot: #7E9A5B; }
+  .ui-pm-transfer { --pm-bg: #E6ECF1; --pm-line: #C7D3DC; --pm-ink: #2F4A5E; --pm-dot: #6F8FA6; }
+  .ui-pm-card { --pm-bg: #F4E6EA; --pm-line: #E2C9D1; --pm-ink: #6D3550; --pm-dot: #B9798F; }
+  .ui-pm-box { @apply rounded-2xl overflow-hidden; background: var(--pm-bg); box-shadow: inset 0 0 0 1.5px var(--pm-line); }
+  .ui-pm-head { color: var(--pm-ink); border-bottom: 1.5px solid var(--pm-line); }
+  .ui-pm-ink { color: var(--pm-ink); }
+  .ui-pm-dot::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--pm-dot); }
+
   /* Estados: fondo pastel + tinta del mismo tono (contraste AA) */
   .ui-chip { @apply inline-flex items-center gap-1.5 min-h-[26px] px-[9px] rounded-lg text-[.8rem] whitespace-nowrap; }
   .ui-chip::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--dot, currentColor); flex: none; }

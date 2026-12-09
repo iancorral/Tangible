@@ -53,12 +53,14 @@ type NavItem = { href: string; label: string; icon: IconName; hint?: string; req
 const PRIMARY: NavItem[] = [
   { href: "/", label: "inicio", icon: "home" },
   { href: "/calendar", label: "agenda", icon: "calendar" },
-  { href: "/customers", label: "clientas", icon: "users" },
+  { href: "/revenue", label: "ingresos", icon: "cash" },
   { href: "/notes", label: "notas", icon: "note" },
 ];
 
+// En el celular estas viven en la hoja "más"; ingresos se usa a diario y
+// quedó en las pestañas, clientas se consulta menos.
 const BUSINESS: NavItem[] = [
-  { href: "/revenue", label: "ingresos", icon: "cash", hint: "cobrado y por cobrar" },
+  { href: "/customers", label: "clientas", icon: "users", hint: "historial y contacto" },
   { href: "/rewards", label: "premios", icon: "award", hint: "tarjeta de sellos", requires: "rewards" },
   { href: "/qr", label: "qr de tarjeta", icon: "qr", hint: "y stickers nfc", requires: "rewards" },
   { href: "/schedule", label: "horario", icon: "clock", hint: "semana y días bloqueados" },
