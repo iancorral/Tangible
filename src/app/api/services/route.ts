@@ -10,6 +10,9 @@ export async function GET() {
 
     const services = await prisma.service.findMany({
       where: { studioId: studio.id, isActive: true },
+      // Solo lo que pinta el sitio: el modelo completo traía los IDs de todas
+      // las citas, y cada ObjectId revela cuándo se creó.
+      select: { id: true, name: true, duration: true, price: true, description: true, category: true },
     });
 
     return NextResponse.json(services, { status: 200 });
