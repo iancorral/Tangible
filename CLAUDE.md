@@ -12,7 +12,7 @@ Desde octubre 2026 el panel es **multi-estudio**: también lo usa iLoveMe (otro 
 - **MongoDB Atlas con Prisma 5** (`prisma/schema.prisma`). Sin migraciones SQL: los índices se aplican con `npx prisma db push`; los cambios de datos van en scripts de `scripts/` con simulacro por defecto y `--apply`.
 - **NextAuth 4** con JWT y bcrypt. Cada cuenta pertenece a un estudio; el estudio sale siempre de la sesión (`src/lib/tenant.ts`), nunca del navegador. `src/lib/tenant-guard.test.ts` falla si una consulta no filtra por estudio.
 - **Subdominio del panel** (`admin.<dominio>`) resuelto en `src/proxy.ts` (el antiguo `middleware.ts`). Detalle y orden de despliegue en [docs/studios-y-subdominio.md](docs/studios-y-subdominio.md).
-- **Tarjeta de sellos:** activación por QR, código de respaldo o enlace por WhatsApp; el celular de la clienta guarda un pase firmado con `REWARDS_PASS_SECRET` (180 días, se renueva cada vez que abre la tarjeta). El sticker NFC solo tiene grabada la URL `/rewards`, sin datos; da el sello el día de su cita, desde 1 h antes.
+- **Tarjeta de sellos:** activación por QR, código de respaldo o enlace por WhatsApp; el celular de la clienta guarda un pase firmado con `REWARDS_PASS_SECRET` (180 días, se renueva cada vez que abre la tarjeta). El sticker NFC solo tiene grabada la URL `/rewards`, sin datos; da el sello el día de su cita, desde 1 h antes, solo en citas agendadas desde el panel; las reservadas en el sitio reciben su sello al registrar el pago (si no, la clienta podía reservar y tocar desde su casa).
 - **WhatsApp por enlace `wa.me`**, sin API de pago. Plantillas en `src/lib/whatsapp.ts`.
 - **Zona horaria** de Chihuahua (UTC-6) en `src/lib/timezone.ts`; no usar la del servidor.
 - **PWA solo para el panel** (ver `SETUP-PWA.md`): el sitio público no se instala.
@@ -55,7 +55,6 @@ npm run dev
 - Confirmar si ya se hicieron los pasos 7 a 11 del subdominio (DNS, `ADMIN_HOST` en Vercel, reinstalar la app).
 - Saltos mayores pendientes de evaluar: Prisma 5 → 7 (revisar soporte de MongoDB), Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 7.
 - Auditoría del 2026-12-08 (rama `feat/panel-method-colors` ya quitó los IDs de citas de `/api/services` y `excludeId` de `/api/availability`). Queda, por prioridad:
-  - Alta: una clienta puede darse sellos sola reservando en línea una cita para la siguiente hora y tocando `/api/rewards/tap` desde su casa (`claimTapStamp` acepta cualquier cita de hoy). Decidir con Tania: sello solo en citas confirmadas por ella o creadas desde el panel, y máximo un sello por día.
   - Media: los límites de intentos se pueden rebasar con peticiones en paralelo (revisan antes de contar; el `upsert` en MongoDB no es atómico y con P2002 deja pasar). Con 10 contraseñas falsas por correo cualquiera bloquea el login de Tania. Reservas falsas sin fecha máxima ni Turnstile.
   - Baja: topes a montos en pago y creación de cita, `offset` de ingresos sin límite, horas inválidas en días bloqueados, contraseña de más de 72 bytes (bcrypt corta), pase de tarjeta sin revocación individual, `mongodb` vulnerable solo en el e2e (`mongodb-memory-server`), y revisar si "Dania Peña / 614 270 8576" en pruebas es una clienta real.
 - Dominio: `studiotangible.com.mx` redirige a `www` con 307 (temporal); cambiarlo a permanente (308) en Vercel → Domains. No hay `robots.txt` ni `sitemap.xml` (van con el sitio nuevo).

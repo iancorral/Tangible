@@ -85,6 +85,13 @@ describe("POST /api/rewards/tap", () => {
     expect(where.date.lte.getTime()).toBe(new Date("2026-10-13T22:05:00Z").getTime());
   });
 
+  it("una cita reservada en el sitio no da sello por toque (llega al cobrarla)", async () => {
+    // Si no, la clienta reserva para dentro de una hora y toca desde su casa.
+    await tapAt("2026-10-13T22:30:00Z");
+    const { where } = prismaMock.appointment.findMany.mock.calls[0][0];
+    expect(where.createdByAdmin).toBe(true);
+  });
+
   it("después del primer toque se bloquea: tocar otra vez no suma", async () => {
     prismaMock.stamp.create.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError("dup", { code: "P2002", clientVersion: "test" })

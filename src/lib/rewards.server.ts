@@ -130,6 +130,10 @@ export const TAP_OPENS_BEFORE_MIN = 60;
  *
  * Solo el mismo día (Chihuahua) y desde una hora antes de la cita, para que
  * abrir el enlace desde casa o días antes no adelante nada.
+ *
+ * Solo citas que agendó el estudio: una reservada en el sitio la puede crear
+ * la clienta misma para dentro de una hora y tocar desde su casa. Esas reciben
+ * su sello al registrar el pago, que sí prueba que vino.
  */
 export async function claimTapStamp(studioId: string, customerId: string, now = new Date()): Promise<boolean> {
   const program = await getRewardProgram(studioId);
@@ -142,6 +146,7 @@ export async function claimTapStamp(studioId: string, customerId: string, now = 
       studioId,
       customerId,
       status: { not: "CANCELLED" },
+      createdByAdmin: true,
       date: { gte: new Date(now.getTime() - DAY_MS), lte: new Date(now.getTime() + TAP_OPENS_BEFORE_MIN * 60 * 1000) },
     },
     select: { id: true, date: true },
