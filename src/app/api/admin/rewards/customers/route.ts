@@ -21,7 +21,7 @@ export async function GET(req: Request) {
 
   const [program, customers, unspent] = await Promise.all([
     getRewardProgram(studioId),
-    // Sin acentos ni orden de palabras ("pena dania"): se filtra en memoria.
+    // Sin acentos ni orden de palabras ("pena vania"): se filtra en memoria.
     prisma.customer.findMany({
       where: { studioId },
       select: { id: true, name: true, phone: true, joinedAt: true },

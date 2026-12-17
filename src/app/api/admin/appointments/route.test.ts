@@ -29,7 +29,7 @@ const request = (body: unknown) =>
     body: JSON.stringify(body),
   });
 
-const validBody = { clientName: "Dania Peña", clientPhone: "614 270 8576", serviceIds: [SERVICE], date: DATE };
+const validBody = { clientName: "Vania Peña", clientPhone: "614 555 0176", serviceIds: [SERVICE], date: DATE };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -38,7 +38,7 @@ beforeEach(() => {
   prismaMock.user.findUnique.mockResolvedValue({ studioId: STUDIO_ID, email: "tania@test", name: "Tania", mustChangePassword: false, passwordChangedAt: null });
   prismaMock.service.findMany.mockResolvedValue([{ id: SERVICE, duration: 60 }]);
   prismaMock.appointment.findFirst.mockResolvedValue(null);
-  prismaMock.customer.findUnique.mockResolvedValue({ id: "cust-dania" });
+  prismaMock.customer.findUnique.mockResolvedValue({ id: "cust-vania" });
   prismaMock.appointment.create.mockImplementation(({ data }) => Promise.resolve({ id: "new", ...data }));
 });
 
@@ -50,15 +50,15 @@ describe("POST /api/admin/appointments", () => {
     expect(prismaMock.appointment.create).not.toHaveBeenCalled();
   });
 
-  it("acepta nombre y teléfono copiados de Contactos en iOS (caso Dania)", async () => {
+  it("acepta nombre y teléfono copiados de Contactos en iOS (caso Vania)", async () => {
     const res = await POST(
-      request({ ...validBody, clientName: "‪Dania Peña 💅‬", clientPhone: "‪+52 1 614 270 8576‬" })
+      request({ ...validBody, clientName: "‪Vania Peña 💅‬", clientPhone: "‪+52 1 614 555 0176‬" })
     );
     expect(res.status).toBe(201);
     const { data } = prismaMock.appointment.create.mock.calls[0][0];
-    expect(data.clientName).toBe("Dania Peña");
-    expect(data.clientPhone).toBe("6142708576");
-    expect(data.customerId).toBe("cust-dania");
+    expect(data.clientName).toBe("Vania Peña");
+    expect(data.clientPhone).toBe("6145550176");
+    expect(data.customerId).toBe("cust-vania");
   });
 
   it("sin teléfono crea la cita sin vincular clienta", async () => {

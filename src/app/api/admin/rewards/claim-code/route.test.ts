@@ -91,7 +91,7 @@ describe("POST /api/admin/rewards/claim-code", () => {
 
   beforeEach(() => {
     process.env.REWARDS_PASS_SECRET = "test-secret";
-    prismaMock.customer.findUnique.mockResolvedValue({ id: CUSTOMER, phone: "6141749818" });
+    prismaMock.customer.findUnique.mockResolvedValue({ id: CUSTOMER, phone: "6145550179" });
     prismaMock.claimCode.updateMany.mockResolvedValue({ count: 0 });
     prismaMock.claimCode.create.mockResolvedValue({});
   });
@@ -111,7 +111,7 @@ describe("POST /api/admin/rewards/claim-code", () => {
   it("enlace por WhatsApp: dura 24 h, trae su teléfono y reemplaza cualquier código anterior", async () => {
     const { body } = await issue({ customerId: CUSTOMER, delivery: "link" });
     expect(minutesLeft(body.expiresAt)).toBe(24 * 60);
-    expect(body.phone).toBe("6141749818");
+    expect(body.phone).toBe("6145550179");
     const { where } = prismaMock.claimCode.updateMany.mock.calls[0][0];
     expect(where).toEqual({ studioId: STUDIO_ID, customerId: CUSTOMER, consumedAt: null });
   });

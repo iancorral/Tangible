@@ -4,10 +4,10 @@ import { z } from "zod";
 
 describe("personNameSchema", () => {
   it.each([
-    ["Dania Peña", "Dania Peña"],
-    ["Dania Peña", "Dania Peña"], // ñ tecleada como n + tilde combinante
-    ["‪Dania Peña‬", "Dania Peña"], // copiado de Contactos/WhatsApp en iOS
-    ["Dania Peña 💅✨", "Dania Peña"],
+    ["Vania Peña", "Vania Peña"],
+    ["Vania Peña", "Vania Peña"], // ñ tecleada como n + tilde combinante
+    ["‪Vania Peña‬", "Vania Peña"], // copiado de Contactos/WhatsApp en iOS
+    ["Vania Peña 💅✨", "Vania Peña"],
     ["  D’Angelo ", "D'Angelo"],
     ["Chloè Müller", "Chloè Müller"],
     ["María  José\tLópez", "María José López"],
@@ -26,18 +26,18 @@ describe("personNameSchema", () => {
 
 describe("phoneSchema", () => {
   it.each([
-    "614 270 8576",
-    "‪+52 1 614 270 8576‬",
-    "+52 (614) 270-8576",
-    "614 270 8576",
-    "5216142708576",
+    "614 555 0176",
+    "‪+52 1 614 555 0176‬",
+    "+52 (614) 555-0176",
+    "614 555 0176",
+    "5216145550176",
   ])("normaliza %j a 10 dígitos", (input) => {
-    expect(phoneSchema.parse(input)).toBe("6142708576");
+    expect(phoneSchema.parse(input)).toBe("6145550176");
   });
 
   it("explica por qué rechaza", () => {
-    expect(phoneSchema.safeParse("270 8576").error?.issues[0].message).toMatch(/10 dígitos/);
-    expect(phoneSchema.safeParse("614-ABC-8576").error?.issues[0].message).toMatch(/números/);
+    expect(phoneSchema.safeParse("555 0176").error?.issues[0].message).toMatch(/10 dígitos/);
+    expect(phoneSchema.safeParse("614-ABC-0176").error?.issues[0].message).toMatch(/números/);
   });
 });
 
@@ -47,7 +47,7 @@ describe("optionalPhoneSchema", () => {
   });
 
   it("valida cuando hay número", () => {
-    expect(optionalPhoneSchema.parse("614 270 8576")).toBe("6142708576");
+    expect(optionalPhoneSchema.parse("614 555 0176")).toBe("6145550176");
     expect(optionalPhoneSchema.safeParse("123").error?.issues[0].message).toMatch(/10 dígitos/);
   });
 });

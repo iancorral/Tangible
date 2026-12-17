@@ -19,6 +19,7 @@ Desde octubre 2026 el panel es **multi-estudio**: también lo usa iLoveMe (otro 
 - **Tailwind 3**, tonos miel (se quitó el amarillo fuerte). Modo privacidad para ocultar montos en el panel.
 - **Vitest** con Prisma simulado (no toca la base). CI en `.github/workflows/ci.yml`: typecheck, lint y pruebas.
 - Versiones exactas en `package.json`.
+- **Datos de prueba inventados:** en pruebas, comentarios y documentos, nombres ficticios y teléfonos `614 555 01xx`; nunca los de una clienta. Tampoco escribir aquí cómo aprovechar una falla sin arreglar.
 - **Seguridad:** límites de intentos guardados en MongoDB (`src/lib/rate-limit.ts`, colección `ClaimAttempt`, llaves con hash): login (10 fallidos por IP y por correo cada 15 min), reservas públicas (5 por hora por IP, 3 al día por teléfono), cambio de contraseña y canje de tarjeta. `src/proxy.ts` rechaza escrituras a `/api` que vengan de otro dominio. CSP sin `unsafe-eval` en producción, `noindex` en panel, login y tarjeta.
 - **Hook `pre-push` (Husky):** antes de cada push corre typecheck, lint y pruebas; si el destino es `main` (producción), también el e2e. `--no-verify` solo en emergencias y nunca desde Claude.
 - **Dependabot** (`.github/dependabot.yml`): PR semanal con menores y parches agrupados, mayores aparte, con espera de días tras cada versión nueva.
@@ -54,9 +55,9 @@ npm run dev
 - `CRON_SECRET` está en `.env` pero ningún código lo usa: confirmar si sobra.
 - Confirmar si ya se hicieron los pasos 7 a 11 del subdominio (DNS, `ADMIN_HOST` en Vercel, reinstalar la app).
 - Saltos mayores pendientes de evaluar: Prisma 5 → 7 (revisar soporte de MongoDB), Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 7.
-- Auditoría del 2026-12-08 (rama `feat/panel-method-colors` ya quitó los IDs de citas de `/api/services` y `excludeId` de `/api/availability`). Queda, por prioridad:
-  - Media: los límites de intentos se pueden rebasar con peticiones en paralelo (revisan antes de contar; el `upsert` en MongoDB no es atómico y con P2002 deja pasar). Con 10 contraseñas falsas por correo cualquiera bloquea el login de Tania. Reservas falsas sin fecha máxima ni Turnstile.
-  - Baja: topes a montos en pago y creación de cita, `offset` de ingresos sin límite, horas inválidas en días bloqueados, contraseña de más de 72 bytes (bcrypt corta), pase de tarjeta sin revocación individual, `mongodb` vulnerable solo en el e2e (`mongodb-memory-server`), y revisar si "Dania Peña / 614 270 8576" en pruebas es una clienta real.
+- Seguridad, siguiente tanda (del repaso del 2026-12-08):
+  - Primero: contar los intentos de forma atómica en `src/lib/rate-limit.ts`, separar el tope por correo del tope por IP en el login, y en la reserva pública fecha máxima (unos 60 días) más Turnstile.
+  - Después: topes a montos y a `offset` de ingresos, validar horas de días bloqueados, máximo de 72 bytes en contraseñas, revocar una tarjeta individual, y subir `mongodb-memory-server` (solo pruebas).
 - Dominio: `studiotangible.com.mx` redirige a `www` con 307 (temporal); cambiarlo a permanente (308) en Vercel → Domains. No hay `robots.txt` ni `sitemap.xml` (van con el sitio nuevo).
-- Número de WhatsApp: el del sitio es el personal de Tania y viaja dentro del JS público. Recomendado: segunda línea (eSIM) solo para WhatsApp Business; mientras tanto, armar el enlace `wa.me` en el servidor.
+- Número de WhatsApp: evaluar una segunda línea (eSIM) solo para WhatsApp Business y armar el enlace `wa.me` en el servidor.
 - Reescribir los efectos marcados con `eslint-disable-next-line react-hooks/set-state-in-effect` cuando se toquen esos componentes.

@@ -23,7 +23,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ clients: [] });
     }
 
-    // Matched in memory so "Dania Pena" finds "Dania Peña" (see lib/search.ts).
+    // Matched in memory so "Vania Pena" finds "Vania Peña" (see lib/search.ts).
     const all = await prisma.customer.findMany({
       where: { studioId },
       select: { id: true, name: true, phone: true, createdAt: true },

@@ -19,9 +19,9 @@ const STUDIO = { id: STUDIO_ID, slug: "tangible", name: "Tangible", shortName: "
 
 
 const customers = [
-  { id: "1", name: "Dania Peña", phone: "6142708576", createdAt: new Date("2026-08-08") },
-  { id: "2", name: "Lucero Peña", phone: "6142894279", createdAt: new Date("2026-08-08") },
-  { id: "3", name: "Sofía Chávez", phone: "6141428871", createdAt: new Date("2026-09-13") },
+  { id: "1", name: "Vania Peña", phone: "6145550176", createdAt: new Date("2026-08-08") },
+  { id: "2", name: "Aurora Peña", phone: "6145550177", createdAt: new Date("2026-08-08") },
+  { id: "3", name: "Inés Chávez", phone: "6145550178", createdAt: new Date("2026-09-13") },
 ];
 
 const search = async (q: string) => {
@@ -42,17 +42,17 @@ beforeEach(() => {
 describe("GET /api/admin/clients?q=", () => {
   it("sin sesión responde 401", async () => {
     sessionMock.mockResolvedValue(null);
-    const res = await GET(new Request("http://test/api/admin/clients?q=dania"));
+    const res = await GET(new Request("http://test/api/admin/clients?q=vania"));
     expect(res.status).toBe(401);
   });
 
-  it.each(["Dania Pena", "dania peña", "pena dania", "2708576"])("encuentra a Dania con %j", async (q) => {
-    expect(await search(q)).toEqual(["Dania Peña"]);
+  it.each(["Vania Pena", "vania peña", "pena vania", "5550176"])("encuentra a Vania con %j", async (q) => {
+    expect(await search(q)).toEqual(["Vania Peña"]);
   });
 
   it("busca sin acentos en todas las clientas", async () => {
-    expect(await search("sofia")).toEqual(["Sofía Chávez"]);
-    expect((await search("pena")).sort()).toEqual(["Dania Peña", "Lucero Peña"]);
+    expect(await search("ines")).toEqual(["Inés Chávez"]);
+    expect((await search("pena")).sort()).toEqual(["Aurora Peña", "Vania Peña"]);
   });
 });
 
@@ -60,7 +60,7 @@ describe("clientas de paso (sin teléfono)", () => {
   const walkIns = [
     { clientName: "Doña Chuy", date: new Date("2026-09-01") },
     { clientName: "doña chuy ", date: new Date("2026-10-05") },
-    { clientName: "Dania Peña", date: new Date("2026-07-01") },
+    { clientName: "Vania Peña", date: new Date("2026-07-01") },
   ];
 
   const searchRows = async (q: string) => {
@@ -89,8 +89,8 @@ describe("clientas de paso (sin teléfono)", () => {
   });
 
   it("si ya tiene ficha con ese nombre, se sugiere la ficha y no se repite", async () => {
-    const rows = await searchRows("dania");
+    const rows = await searchRows("vania");
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ name: "Dania Peña", phone: "6142708576" });
+    expect(rows[0]).toMatchObject({ name: "Vania Peña", phone: "6145550176" });
   });
 });

@@ -40,7 +40,7 @@ export const personNameSchema = z
   );
 
 /**
- * A phone number in any common format ("614 270 8576", "+52 1 (614) 270-8576",
+ * A phone number in any common format ("614 555 0176", "+52 1 (614) 555-0176",
  * pasted with invisible marks…) reduced to its canonical digits. Rejects only
  * what cannot identify anyone, with a message that says why.
  */
