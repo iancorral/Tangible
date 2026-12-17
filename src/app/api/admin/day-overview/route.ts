@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   const dayStart = chihuahuaToUTC(year, month, day, 0, 0);
   const dayEnd = chihuahuaToUTC(year, month, day + 1, 0, 0);
 
-  const [override, schedule, appts] = await Promise.all([
+  const [override, schedule, appts, requests] = await Promise.all([
     prisma.availabilityOverride.findFirst({ where: { studioId, date: { gte: dayStart, lt: dayEnd } } }),
     prisma.workSchedule.findFirst({ where: { studioId, dayOfWeek } }),
     prisma.appointment.findMany({
@@ -45,7 +45,17 @@ export async function GET(req: Request) {
       },
       orderBy: { date: "asc" },
     }),
+    // Horarios apartados desde el sitio: que la dueña los vea antes de agendar encima.
+    prisma.bookingRequest.findMany({
+      where: { studioId, status: "PENDING", expiresAt: { gt: new Date() }, date: { lt: dayEnd }, endDate: { gt: dayStart } },
+    }),
   ]);
+  const busy = [
+    ...appts.map(({ id, clientName, paymentStatus, date, endDate }) => ({ id, clientName, paymentStatus, date, endDate })),
+    ...requests.map(({ id, clientName, date, endDate }) => ({
+      id, clientName: `${clientName} (por confirmar)`, paymentStatus: "PENDING", date, endDate,
+    })),
+  ];
 
   // Resolve working hours: date override > weekly schedule > defaults
   let resolvedSchedule: { startTime: string; endTime: string; isDayOff: boolean };
@@ -62,7 +72,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     schedule: resolvedSchedule,
-    appointments: appts.map((a) => {
+    appointments: busy.map((a) => {
       const startMin = utcDateToChihuahuaMinutes(a.date);
       const endMin = utcDateToChihuahuaMinutes(a.endDate);
       return {

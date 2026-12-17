@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { addMinutes } from 'date-fns';
 import { z } from 'zod';
 import { isSlotBookable } from '@/lib/availability';
-import { resolveCustomerId } from '@/lib/customers';
+import { createBookingRequest, hasLiveRequest } from '@/lib/booking-requests.server';
 import { getPublicStudio } from '@/lib/tenant';
 import { personNameSchema, phoneSchema } from '@/lib/validation';
 import { allowAttempt, clientIp, RATE_RULES, releaseAttempt } from '@/lib/rate-limit';
@@ -24,6 +24,7 @@ const bookingSchema = z.object({
   website_url: z.string().optional().or(z.literal('')),
 });
 
+const ALREADY_REQUESTED = "Ya tenemos una solicitud tuya por confirmar. Escríbenos por WhatsApp si quieres cambiarla.";
 const TOO_MANY = "Ya recibimos varias solicitudes. Escríbenos por WhatsApp para apartar tu cita.";
 
 export async function POST(req: Request) {
@@ -79,31 +80,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: slotCheck.reason }, { status: 409 });
     }
 
-    // Por teléfono cuentan las citas creadas: se aparta el lugar justo antes de
-    // crearla y se regresa si algo falla.
+    if (await hasLiveRequest(studioId, clientPhone)) {
+      return NextResponse.json({ error: ALREADY_REQUESTED }, { status: 409 });
+    }
+
+    // Por teléfono cuentan las solicitudes creadas: se aparta el lugar justo
+    // antes de crearla y se regresa si algo falla.
     const now = Date.now();
     if (!(await allowAttempt(RATE_RULES.bookingPhone, clientPhone, now))) {
       return NextResponse.json({ error: TOO_MANY }, { status: 429 });
     }
 
     try {
-      const customerId = await resolveCustomerId(studioId, clientName, clientPhone);
-      const appointment = await prisma.appointment.create({
-        data: {
-          studioId,
-          date: startDate,
-          endDate: endDate,
-          clientName,
-          clientPhone,
-          customerId,
-          status: 'CONFIRMED',
-          services: {
-            connect: serviceIds.map((id) => ({ id }))
-          }
-        }
+      await createBookingRequest(studioId, {
+        date: startDate,
+        endDate,
+        clientName,
+        clientPhone,
+        serviceIds: services.map((s) => s.id),
       });
-      // La respuesta no lleva datos internos.
-      return NextResponse.json({ ok: true, id: appointment.id }, { status: 201 });
+      return NextResponse.json({ ok: true }, { status: 201 });
     } catch (error) {
       await releaseAttempt(RATE_RULES.bookingPhone, clientPhone, now);
       throw error;

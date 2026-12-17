@@ -50,6 +50,20 @@ export function buildConfirmationMessage(a: AppointmentMessageData): string {
     `Si necesitas reagendar, mandame mensaje ¡Te espero!`,
   ].join("\n");
 }
+
+/** La dueña no puede tomar una solicitud del sitio. */
+export function buildRequestDeclinedMessage(a: AppointmentMessageData): string {
+  return [
+    `Hola ${firstName(a.clientName)}, te escribo de ${a.studioName ?? "Tangible"}!`,
+    ``,
+    `Esta vez no puedo tomar la cita que pediste:`,
+    ``,
+    ...appointmentLines(a),
+    ``,
+    `¿Te busco otro espacio? Dime qué día te queda mejor.`,
+  ].join("\n");
+}
+
 export function buildReminderMessage(a: AppointmentMessageData): string {
   return [
     `Hola ${firstName(a.clientName)}!`,
@@ -63,6 +77,7 @@ export function buildReminderMessage(a: AppointmentMessageData): string {
 }
 
 export function buildClientBookingRequestMessage(opts: {
+  clientName: string;
   dateLabel: string;
   timeLabel: string;
   serviceNames: string[];
@@ -71,7 +86,7 @@ export function buildClientBookingRequestMessage(opts: {
   return [
     `Hola ${BUSINESS_NAME}.`,
     ``,
-    `Soy *una clienta nueva* (reservé en la web).`,
+    `Soy *${opts.clientName.trim()}* y pedí una cita en la web.`,
     ``,
     `FECHA: ${opts.dateLabel} a las ${opts.timeLabel}`,
     `SERVICIOS: ${opts.serviceNames.join(", ")}`,

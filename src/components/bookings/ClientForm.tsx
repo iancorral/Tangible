@@ -93,7 +93,7 @@ export default function ClientForm({ onSubmit, isSubmitting, onGoBack }: ClientF
           data-testid="booking-submit"
           className="w-full bg-salon-olive text-salon-white py-4 px-6 rounded-2xl font-bold text-sm uppercase tracking-widest shadow-folk mb-4 transform active:scale-[0.98] transition-all border-2 border-salon-olive hover:bg-salon-olive/90"
         >
-            {isSubmitting ? 'AGENDANDO...' : 'CONFIRMAR CITA'}
+            {isSubmitting ? 'ENVIANDO...' : 'PEDIR CITA'}
         </button>
           <button 
             onClick={handleReset}
@@ -177,7 +177,7 @@ export default function ClientForm({ onSubmit, isSubmitting, onGoBack }: ClientF
               data-testid="booking-submit"
               className="w-full bg-salon-olive text-salon-white py-4 px-6 rounded-2xl font-bold text-sm uppercase tracking-widest shadow-folk mb-4 transform active:scale-[0.98] transition-all border-2 border-salon-olive hover:bg-salon-olive/90"
             >
-              {isSubmitting ? 'AGENDANDO...' : 'CONFIRMAR RESERVA'}
+              {isSubmitting ? 'ENVIANDO...' : 'PEDIR CITA'}
             </button>
             <p className="text-[10px] text-salon-gray mt-3 text-center opacity-60">
               * Datos protegidos. Solo para contacto.

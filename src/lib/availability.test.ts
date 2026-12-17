@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const prismaMock = vi.hoisted(() => ({
   appointment: { findMany: vi.fn() },
+  bookingRequest: { findMany: vi.fn() },
   note: { findMany: vi.fn() },
   availabilityOverride: { findFirst: vi.fn() },
   blockedDate: { findFirst: vi.fn() },
@@ -20,6 +21,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date"], now: chihuahuaToUTC(2030, 3, 10, 12, 0) });
   prismaMock.appointment.findMany.mockResolvedValue([]);
+  prismaMock.bookingRequest.findMany.mockResolvedValue([]);
   prismaMock.note.findMany.mockResolvedValue([]);
   prismaMock.availabilityOverride.findFirst.mockResolvedValue(null);
   prismaMock.blockedDate.findFirst.mockResolvedValue(null);
@@ -55,6 +57,19 @@ describe("getPublicBusyIntervals", () => {
     // Solo mira citas y notas de ESTE estudio.
     expect(prismaMock.appointment.findMany.mock.calls[0][0].where.studioId).toBe(STUDIO);
     expect(prismaMock.note.findMany.mock.calls[0][0].where.studioId).toBe(STUDIO);
+  });
+
+  it("una solicitud sin contestar aparta su horario solo mientras no venza", async () => {
+    prismaMock.bookingRequest.findMany.mockResolvedValue([{ date: at(12), endDate: at(13) }]);
+
+    expect(await getPublicBusyIntervals(STUDIO, at(0), at(24))).toEqual([
+      { start: at(12).getTime(), end: at(13, 30).getTime() },
+    ]);
+    expect(prismaMock.bookingRequest.findMany.mock.calls[0][0].where).toMatchObject({
+      studioId: STUDIO,
+      status: "PENDING",
+      expiresAt: { gt: new Date() },
+    });
   });
 });
 

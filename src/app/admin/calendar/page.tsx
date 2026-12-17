@@ -13,7 +13,11 @@ import CreateAppointmentModal from "@/components/admin/CreateAppointmentModal";
 import EditAppointmentModal from "@/components/admin/EditAppointmentModal";
 import PaymentModal from "@/components/admin/PaymentModal";
 import DayAgenda, { AgendaAppointment } from "@/components/admin/DayAgenda";
+import BookingRequests from "@/components/admin/BookingRequests";
 import DayDots from "@/components/admin/DayDots";
+import { useStudio } from "@/components/admin/StudioContext";
+import { useBookingRequests } from "@/hooks/useBookingRequests";
+import { isExpired } from "@/lib/booking-requests";
 import NoteEditor from "@/components/notes/NoteEditor";
 import { listNotesInRange } from "@/components/notes/notesApi";
 import { LockIcon } from "@/components/notes/icons";
@@ -99,6 +103,12 @@ function CalendarContent() {
     fetchAppointments();
     fetch("/api/admin/schedule").then((r) => r.json()).then(setWeekSchedule);
   }, [fetchAppointments]);
+
+  const studio = useStudio();
+  const { requests, answer, dismiss } = useBookingRequests(studio.features.publicBooking, fetchAppointments);
+  const requestsOnDay = (day: Date) =>
+    requests.filter((r) => chihuahuaDateKey(new Date(r.date)) === format(day, "yyyy-MM-dd"));
+  const holdsOnDay = (day: Date) => requestsOnDay(day).filter((r) => !r.answer && !isExpired(r.expiresAt));
 
   const monthFrom = format(startOfMonth(currentMonth), "yyyy-MM-dd");
   const monthTo   = format(endOfMonth(currentMonth), "yyyy-MM-dd");
@@ -258,6 +268,7 @@ function CalendarContent() {
             ))}
             {days.map((day) => {
               const confirmed = confirmedOnDay(day);
+              const holds = holdsOnDay(day);
               const selected = isSameDay(day, selectedDate);
               const current = isToday(day);
               const inMonth = isSameMonth(day, currentMonth);
@@ -272,7 +283,7 @@ function CalendarContent() {
                   aria-pressed={selected}
                   aria-label={`${format(day, "EEEE d 'de' MMMM", { locale: es })}${
                     confirmed.length > 0 ? `, ${confirmed.length} ${confirmed.length === 1 ? "cita" : "citas"}` : ""
-                  }`}
+                  }${holds.length > 0 ? `, ${holds.length} por confirmar` : ""}`}
                   className={`relative grid min-h-[48px] content-center justify-items-center gap-[3px] rounded-xl text-[.95rem] ${
                     selected
                       ? "bg-ink text-paper"
@@ -282,7 +293,7 @@ function CalendarContent() {
                   }`}
                 >
                   {format(day, "d")}
-                  <DayDots appointments={confirmed} hasNotes={hasNotes} selected={selected} past={past} />
+                  <DayDots appointments={confirmed} requests={holds} hasNotes={hasNotes} selected={selected} past={past} />
                 </button>
               );
             })}
@@ -293,6 +304,7 @@ function CalendarContent() {
             <span className="ui-chip ui-st-dep">anticipo</span>
             <span className="ui-chip ui-st-paid">pagado</span>
             <span className="ui-chip ui-st-note">nota</span>
+            {days.some((day) => holdsOnDay(day).length > 0) && <span className="ui-chip ui-st-req">por confirmar</span>}
           </div>
         </div>
 
@@ -315,6 +327,8 @@ function CalendarContent() {
 
           {/* El día elegido entra con un fundido corto al cambiar de fecha. */}
           <div key={selectedDate.toDateString()} className="ui-fade">
+          <BookingRequests requests={requestsOnDay(selectedDate)} onAnswer={answer} onDismiss={dismiss} className="mb-4" />
+
           {/* NOTAS DEL DÍA */}
           {selectedDayNotes.length > 0 && (
             <ul className="mb-2 space-y-1.5">

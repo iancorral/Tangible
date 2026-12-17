@@ -78,8 +78,9 @@ type BusyInterval = { start: number; end: number };
 
 /**
  * Everything that makes a moment unavailable to the public on a Chihuahua day,
- * as [start, end) epoch-millisecond ranges: confirmed appointments (plus the
- * cleanup buffer) and notes the owner marked as blocking her schedule. The
+ * as [start, end) epoch-millisecond ranges: confirmed appointments and online
+ * requests still holding their slot (both plus the cleanup buffer), and notes
+ * the owner marked as blocking her schedule. The
  * public grid and the booking write path both read from here, so the two can
  * never disagree about what is free.
  */
@@ -89,7 +90,7 @@ export async function getPublicBusyIntervals(
   dayEnd: Date,
   excludeAppointmentId?: string
 ): Promise<BusyInterval[]> {
-  const [appointments, notes] = await Promise.all([
+  const [appointments, requests, notes] = await Promise.all([
     prisma.appointment.findMany({
       where: {
         studioId,
@@ -102,13 +103,23 @@ export async function getPublicBusyIntervals(
       },
       select: { date: true, endDate: true },
     }),
+    prisma.bookingRequest.findMany({
+      where: {
+        studioId,
+        status: "PENDING",
+        expiresAt: { gt: new Date() },
+        date: { lt: dayEnd },
+        endDate: { gt: dayStart },
+      },
+      select: { date: true, endDate: true },
+    }),
     prisma.note.findMany({
       where: { studioId, blocksSchedule: true, startAt: { lt: dayEnd }, endAt: { gt: dayStart } },
       select: { startAt: true, endAt: true },
     }),
   ]);
 
-  const intervals: BusyInterval[] = appointments.map((app) => ({
+  const intervals: BusyInterval[] = [...appointments, ...requests].map((app) => ({
     start: app.date.getTime(),
     end: addMinutes(app.endDate, BUFFER_AFTER_APPOINTMENT).getTime(),
   }));

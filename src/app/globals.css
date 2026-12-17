@@ -298,6 +298,8 @@ a, button, [role="button"], label, summary { touch-action: manipulation; }
   .ui-st-dep { background: #E1ECFC; color: #1F4580; --dot: #3D7FE0; }
   .ui-st-paid { background: #DFF1E4; color: #1D5631; --dot: #3FA463; }
   .ui-st-note { background: #F1E6FB; color: #5B2F8A; --dot: #A361DC; }
+  .ui-st-req { background: rgb(var(--c-ink) / .06); color: rgb(var(--c-ink)); --dot: transparent; }
+  .ui-st-req::before { box-shadow: inset 0 0 0 1.5px currentColor; }
   .ui-st-free { background: rgb(var(--c-petal)); color: rgb(var(--c-rose)); --dot: rgb(var(--c-polish)); }
   .ui-st-off { background: rgb(var(--c-ink) / .06); color: rgb(var(--c-soft)); --dot: rgb(var(--c-soft) / .5); }
 

@@ -266,6 +266,25 @@ model Appointment {
   @@index([studioId])
 }
 
+// Solicitud hecha en el sitio público. No es una cita todavía: se vuelve una
+// (model Appointment) cuando la dueña la confirma. Ver lib/booking-requests.server.ts.
+model BookingRequest {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  // Estudio dueño de este registro (ver model Studio).
+  studioId    String   @db.ObjectId
+  createdAt   DateTime @default(now())
+  // Hasta cuándo aparta el horario. Después se libera sin borrar la solicitud.
+  expiresAt   DateTime
+  date        DateTime
+  endDate     DateTime
+  clientName  String
+  clientPhone String
+  serviceIds  String[] @db.ObjectId
+  status      String   @default("PENDING") // PENDING | CONFIRMED | REJECTED
+
+  @@index([studioId, status, date])
+}
+
 model WorkSchedule {
   id        String  @id @default(auto()) @map("_id") @db.ObjectId
   // Estudio dueño de este registro (ver model Studio).

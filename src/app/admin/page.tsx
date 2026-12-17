@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import MetricsDashboard from '@/components/admin/MetricsDashboard';
+import BookingRequests from '@/components/admin/BookingRequests';
 import PaymentBadge from '@/components/admin/PaymentBadge';
 import FreeTag from '@/components/admin/FreeTag';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
@@ -10,6 +11,7 @@ import { SensitiveAmount } from '@/components/privacy';
 import { getAppointmentAmount, isFreeAmount } from '@/lib/pricing';
 import { buildReminderUrl } from '@/lib/whatsapp';
 import { useAdminHref, useStudio } from '@/components/admin/StudioContext';
+import { useBookingRequests } from '@/hooks/useBookingRequests';
 import {
   formatChihuahuaTime,
   formatChihuahuaDate,
@@ -57,21 +59,21 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [reminders, setReminders] = useState<Reminder[]>([]);
 
+  const loadAppointments = useCallback(
+    () =>
+      fetch('/api/appointments')
+        .then((res) => res.json())
+        .then(setAppointments)
+        .catch((error) => console.error(error))
+        .finally(() => setLoading(false)),
+    []
+  );
+  const { requests, answer, dismiss } = useBookingRequests(studio.features.publicBooking, loadAppointments);
+
   useEffect(() => {
     let cancelled = false;
 
-    fetch('/api/appointments')
-      .then((res) => res.json())
-      .then((data) => {
-        if (cancelled) return;
-        setAppointments(data);
-        setLoading(false);
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        console.error(error);
-        setLoading(false);
-      });
+    loadAppointments();
 
     fetch('/api/admin/reminders')
       .then((res) => (res.ok ? res.json() : null))
@@ -83,7 +85,7 @@ export default function AdminDashboard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadAppointments]);
 
   const [openedIds, setOpenedIds] = useState<Set<string>>(new Set());
 
@@ -228,6 +230,9 @@ export default function AdminDashboard() {
               )}
             </Link>
           )}
+
+          {/* SOLICITUDES DEL SITIO */}
+          <BookingRequests requests={requests} onAnswer={answer} onDismiss={dismiss} className="mb-[30px]" />
 
           {/* RECORDATORIOS — citas de mañana */}
           {reminders.length > 0 && (

@@ -13,6 +13,8 @@ const NOTE_TONE = "bg-[#A361DC]";
 
 type Props = {
   appointments: { id: string; paymentStatus: string }[];
+  /** Solicitudes del sitio que todavía apartan su horario. */
+  requests: { id: string }[];
   hasNotes: boolean;
   selected: boolean;
   past: boolean;
@@ -20,24 +22,27 @@ type Props = {
 
 /**
  * Citas de un día en el calendario: una bolita por cita, con el color de su
- * pago. De 4 en adelante van en dos filas para que un día cargado se note sin
- * contar; si ni así caben, la última es un "+".
+ * pago; hueca si está por confirmar. De 4 en adelante van en dos filas para que
+ * un día cargado se note sin contar; si ni así caben, la última es un "+".
  */
-export default function DayDots({ appointments, hasNotes, selected, past }: Props) {
-  const count = appointments.length;
+export default function DayDots({ appointments, requests, hasNotes, selected, past }: Props) {
+  const count = appointments.length + requests.length;
   const busy = count > 3;
   const overflow = count > MAX_DOTS;
-  const shown = overflow ? appointments.slice(0, MAX_DOTS - 1) : appointments;
   const ring = selected && !busy ? "shadow-[0_0_0_1.5px_rgb(42_36_33)]" : "";
   const size = busy ? "h-1.5 w-1.5" : "h-2 w-2";
 
-  const dots = shown.map((a) => (
-    <i
-      key={a.id}
-      data-dot="appointment"
-      className={`${size} rounded-full ${past && !selected ? "bg-ink/15" : (TONES[a.paymentStatus] ?? PENDING_TONE)} ${ring}`}
-    />
-  ));
+  const all = [
+    ...appointments.map((a) => (
+      <i
+        key={a.id}
+        data-dot="appointment"
+        className={`${size} rounded-full ${past && !selected ? "bg-ink/15" : (TONES[a.paymentStatus] ?? PENDING_TONE)} ${ring}`}
+      />
+    )),
+    ...requests.map((r) => <i key={r.id} data-dot="request" className={`${size} rounded-full border-[1.5px] border-current`} />),
+  ];
+  const dots = overflow ? all.slice(0, MAX_DOTS - 1) : all;
 
   // Alto fijo de dos filas: así los números de todos los días quedan a la misma altura.
   return (
