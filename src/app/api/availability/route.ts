@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { addMinutes, isBefore } from "date-fns";
 import { z } from "zod";
 import { chihuahuaToUTC, minutesToLabel, CHIHUAHUA_UTC_OFFSET } from "@/lib/timezone";
-import { resolveDayWindow, getPublicBusyIntervals, overlapsAny } from "@/lib/availability";
+import {
+  BOOKING_LEAD_MINUTES, getPublicBusyIntervals, isBeyondHorizon, overlapsAny, resolveDayWindow, SLOT_STEP_MINUTES,
+} from "@/lib/availability";
 import { getPublicStudio } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +30,7 @@ export async function GET(req: Request) {
 
   const { date, duration } = validation.data;
   const [year, month, day] = date.split("-").map(Number);
+  if (isBeyondHorizon(year, month, day)) return NextResponse.json([]);
 
   try {
     const dayStart = chihuahuaToUTC(year, month, day, 0, 0);
@@ -57,9 +60,8 @@ export async function GET(req: Request) {
       const slotEnd = addMinutes(slotStart, duration);
 
       if (isToday) {
-        const thirtyMinFromNow = addMinutes(now, 30);
-        if (isBefore(slotStart, thirtyMinFromNow)) {
-          currentMinutes += 30;
+        if (isBefore(slotStart, addMinutes(now, BOOKING_LEAD_MINUTES))) {
+          currentMinutes += SLOT_STEP_MINUTES;
           continue;
         }
       }
@@ -68,7 +70,7 @@ export async function GET(req: Request) {
         slots.push(minutesToLabel(currentMinutes));
       }
 
-      currentMinutes += 30;
+      currentMinutes += SLOT_STEP_MINUTES;
     }
 
     return NextResponse.json(slots);

@@ -5,7 +5,7 @@
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { chihuahuaToUTC, getChihuahuaParts } from "../src/lib/timezone";
-import { E2E_USER } from "./constants";
+import { E2E_TARGETS, E2E_USER } from "./constants";
 
 const url = process.env.DATABASE_URL ?? "";
 if (!/^mongodb:\/\/127\.0\.0\.1:\d+\//.test(url)) {
@@ -73,15 +73,17 @@ async function main() {
   });
   const studioId = tangible.id;
 
-  await prisma.user.create({
-    data: {
-      studioId,
-      email: E2E_USER.email,
-      name: E2E_USER.name,
-      password: await bcrypt.hash(E2E_USER.password, 10),
-      mustChangePassword: false,
-    },
-  });
+  for (const user of [E2E_USER, ...Object.values(E2E_TARGETS)]) {
+    await prisma.user.create({
+      data: {
+        studioId,
+        email: user.email,
+        name: user.name,
+        password: await bcrypt.hash(user.password, 10),
+        mustChangePassword: false,
+      },
+    });
+  }
 
   const services = await Promise.all(
     SERVICES.map(([category, name, duration, price]) =>

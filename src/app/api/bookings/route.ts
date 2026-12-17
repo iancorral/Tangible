@@ -6,7 +6,7 @@ import { isSlotBookable } from '@/lib/availability';
 import { resolveCustomerId } from '@/lib/customers';
 import { getPublicStudio } from '@/lib/tenant';
 import { personNameSchema, phoneSchema } from '@/lib/validation';
-import { allowAttempt, clientIp, isRateLimited, RATE_RULES, recordAttempt } from '@/lib/rate-limit';
+import { allowAttempt, clientIp, RATE_RULES, releaseAttempt } from '@/lib/rate-limit';
 
 const bookingSchema = z.object({
   clientName: personNameSchema,
@@ -52,10 +52,6 @@ export async function POST(req: Request) {
 
     const { serviceIds, date, clientName, clientPhone } = validation.data;
 
-    if (await isRateLimited(RATE_RULES.bookingPhone, clientPhone)) {
-      return NextResponse.json({ error: TOO_MANY }, { status: 429 });
-    }
-
     // Las reservas públicas siempre son del estudio dueño del sitio (Tangible).
     const studio = await getPublicStudio();
     if (!studio) {
@@ -83,26 +79,35 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: slotCheck.reason }, { status: 409 });
     }
 
-    const customerId = await resolveCustomerId(studioId, clientName, clientPhone);
+    // Por teléfono cuentan las citas creadas: se aparta el lugar justo antes de
+    // crearla y se regresa si algo falla.
+    const now = Date.now();
+    if (!(await allowAttempt(RATE_RULES.bookingPhone, clientPhone, now))) {
+      return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+    }
 
-    const appointment = await prisma.appointment.create({
-      data: {
-        studioId,
-        date: startDate,
-        endDate: endDate,
-        clientName,
-        clientPhone,
-        customerId,
-        status: 'CONFIRMED',
-        services: {
-          connect: serviceIds.map((id) => ({ id }))
+    try {
+      const customerId = await resolveCustomerId(studioId, clientName, clientPhone);
+      const appointment = await prisma.appointment.create({
+        data: {
+          studioId,
+          date: startDate,
+          endDate: endDate,
+          clientName,
+          clientPhone,
+          customerId,
+          status: 'CONFIRMED',
+          services: {
+            connect: serviceIds.map((id) => ({ id }))
+          }
         }
-      }
-    });
-
-    // Por teléfono cuenta citas creadas, no intentos. La respuesta no lleva datos internos.
-    await recordAttempt(RATE_RULES.bookingPhone, clientPhone);
-    return NextResponse.json({ ok: true, id: appointment.id }, { status: 201 });
+      });
+      // La respuesta no lleva datos internos.
+      return NextResponse.json({ ok: true, id: appointment.id }, { status: 201 });
+    } catch (error) {
+      await releaseAttempt(RATE_RULES.bookingPhone, clientPhone, now);
+      throw error;
+    }
 
   } catch (error) {
     console.error("Error crítico:", error);

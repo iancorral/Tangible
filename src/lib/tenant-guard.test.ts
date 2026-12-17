@@ -62,6 +62,11 @@ describe("aislamiento entre estudios", () => {
     expect(findings, "Consultas sin studioId:\n" + findings.map((f) => `  ${f.file}: ${f.call}`).join("\n")).toEqual([]);
   });
 
+  it("solo el contador de intentos usa comandos crudos, que no pasan por esta revisión", () => {
+    const raw = files.filter((f) => /\$(runCommandRaw|queryRaw|executeRaw)|\.(findRaw|aggregateRaw)\(/.test(readFileSync(f, "utf8")));
+    expect(raw.map((f) => f.replace(/\\/g, "/"))).toEqual(["src/lib/rate-limit.ts"]);
+  });
+
   it("toda ruta del panel obtiene el estudio de la sesión", () => {
     const adminRoutes = walk("src/app/api/admin").filter((f) => f.endsWith("route.ts"));
     const missing = adminRoutes.filter((f) => !readFileSync(f, "utf8").includes("requireStudio()"));

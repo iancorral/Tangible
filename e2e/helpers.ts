@@ -8,10 +8,10 @@ export function watchErrors(page: Page): string[] {
   return errors;
 }
 
-export async function login(page: Page) {
+export async function login(page: Page, user: { email: string; password: string } = E2E_USER) {
   await page.goto("/login");
-  await page.locator('input[name="email"]').fill(E2E_USER.email);
-  await page.locator('input[name="password"]').fill(E2E_USER.password);
+  await page.locator('input[name="email"]').fill(user.email);
+  await page.locator('input[name="password"]').fill(user.password);
   await page.locator('button[type="submit"]').click();
   await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
 }

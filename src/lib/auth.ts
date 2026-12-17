@@ -2,7 +2,10 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { clientIpFromHeaders, isRateLimited, RATE_RULES, recordAttempt } from "@/lib/rate-limit";
+import { cookies } from "next/headers";
+import { createKnownDevice, DEVICE_COOKIE, DEVICE_COOKIE_OPTIONS, readKnownDevice } from "@/lib/known-device";
+import { takeLoginAttempt } from "@/lib/login-guard";
+import { clientIpFromHeaders } from "@/lib/rate-limit";
 
 // Hash de relleno: si el correo no existe se compara igual contra algo, para que
 // el tiempo de respuesta no delate qué correos tienen cuenta.
@@ -24,28 +27,24 @@ export const authOptions: NextAuthOptions = {
         const password = typeof credentials?.password === "string" ? credentials.password : "";
         if (!email || !password || email.length > 254 || password.length > 200) return null;
 
-        // Límite de intentos FALLIDOS por IP y por correo: frena a quien prueba
-        // contraseñas en serie sin estorbarle a quien sí entra.
+        // Límite de intentos FALLIDOS (ver lib/login-guard.ts).
         const headers = (req?.headers ?? {}) as Record<string, string | string[] | undefined>;
         const ip = clientIpFromHeaders((name) => {
           const value = headers[name];
           return Array.isArray(value) ? value[0] : value;
         });
-        const blocked = await Promise.all([
-          isRateLimited(RATE_RULES.loginIp, ip),
-          isRateLimited(RATE_RULES.loginEmail, email),
-        ]);
-        if (blocked.some(Boolean)) throw new Error(TOO_MANY_ATTEMPTS);
+        const jar = await cookies();
+        const deviceId = readKnownDevice(jar.get(DEVICE_COOKIE)?.value, email);
+        const releaseLoginAttempt = await takeLoginAttempt(email, ip, deviceId);
+        if (!releaseLoginAttempt) throw new Error(TOO_MANY_ATTEMPTS);
 
         const user = await prisma.user.findUnique({ where: { email } });
         const passwordMatch = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
-        if (!user || !passwordMatch) {
-          await Promise.all([
-            recordAttempt(RATE_RULES.loginIp, ip),
-            recordAttempt(RATE_RULES.loginEmail, email),
-          ]);
-          return null;
-        }
+        if (!user || !passwordMatch) return null;
+
+        await releaseLoginAttempt();
+        const device = createKnownDevice(email, deviceId ?? undefined);
+        if (device) jar.set(DEVICE_COOKIE, device, DEVICE_COOKIE_OPTIONS);
 
         return { id: user.id, email: user.email, name: user.name, studioId: user.studioId };
       },

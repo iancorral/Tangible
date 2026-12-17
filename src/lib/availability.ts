@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { addMinutes } from "date-fns";
 import {
   chihuahuaToUTC,
+  getChihuahuaParts,
   utcDateToChihuahuaMinutes,
   CHIHUAHUA_UTC_OFFSET,
 } from "@/lib/timezone";
@@ -9,6 +10,20 @@ import {
 // Minutes of prep/cleanup buffer reserved after each appointment ends.
 // Customers cannot book a slot that starts within this window after an appointment.
 export const BUFFER_AFTER_APPOINTMENT = 30;
+
+// Reglas de la reserva en línea. Fechas más lejanas (novias, XV años) se ven por WhatsApp.
+export const BOOKING_HORIZON_DAYS = 60;
+export const BOOKING_LEAD_MINUTES = 30;
+export const SLOT_STEP_MINUTES = 30;
+
+/** La fecha (calendario de Chihuahua) queda después del último día que se puede reservar en línea. */
+export function isBeyondHorizon(year: number, month: number, day: number, now = new Date()): boolean {
+  const today = getChihuahuaParts(now);
+  return (
+    chihuahuaToUTC(year, month, day, 0, 0) >
+    chihuahuaToUTC(today.year, today.month, today.day + BOOKING_HORIZON_DAYS, 0, 0)
+  );
+}
 
 export type DayWindow = {
   /** True when the salon is closed (override closed, blocked date, or day off). */
@@ -114,8 +129,9 @@ export function overlapsAny(start: Date, end: Date, intervals: BusyInterval[]): 
 /**
  * Authoritative server-side check that a slot can actually be booked.
  * Mirrors the rules used to render the public availability grid so that the
- * write path cannot be bypassed by a crafted request: no past dates, salon open,
- * within working hours, and no collision with a confirmed appointment (+ buffer).
+ * write path cannot be bypassed by a crafted request: no past dates, inside the
+ * booking horizon, salon open, on a slot the grid offers, within working hours,
+ * and no collision with a confirmed appointment (+ buffer).
  */
 export async function isSlotBookable(
   studioId: string,
@@ -125,12 +141,19 @@ export async function isSlotBookable(
 ): Promise<SlotCheck> {
   if (Number.isNaN(start.getTime())) return { ok: false, reason: "Fecha inválida" };
   if (start.getTime() <= Date.now()) return { ok: false, reason: "La fecha ya pasó" };
+  if (start < addMinutes(new Date(), BOOKING_LEAD_MINUTES)) {
+    return { ok: false, reason: "Ese horario ya está muy próximo. Elige uno más tarde." };
+  }
 
   // Chihuahua calendar date for the requested instant.
   const local = new Date(start.getTime() - CHIHUAHUA_UTC_OFFSET * 3600000);
   const year = local.getUTCFullYear();
   const month = local.getUTCMonth() + 1;
   const day = local.getUTCDate();
+
+  if (isBeyondHorizon(year, month, day)) {
+    return { ok: false, reason: "Para fechas más lejanas escríbenos por WhatsApp." };
+  }
 
   const window = await resolveDayWindow(studioId, year, month, day);
   if (window.closed) return { ok: false, reason: "Ese día no está disponible" };
@@ -139,6 +162,8 @@ export async function isSlotBookable(
   if (startMinutes < window.startMinutes || startMinutes + durationMinutes > window.endMinutes) {
     return { ok: false, reason: "Ese horario está fuera del horario de atención" };
   }
+  const onGrid = (startMinutes - window.startMinutes) % SLOT_STEP_MINUTES === 0 && start.getTime() % 60_000 === 0;
+  if (!onGrid) return { ok: false, reason: "Ese horario no está disponible" };
 
   const dayStart = chihuahuaToUTC(year, month, day, 0, 0);
   const dayEnd = chihuahuaToUTC(year, month, day + 1, 0, 0);

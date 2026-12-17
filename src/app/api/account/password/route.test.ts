@@ -6,7 +6,8 @@ const STUDIO = { id: "6a00000000000000000000bb", slug: "iloveme", name: "iLoveMe
 const prismaMock = vi.hoisted(() => ({
   studio: { findUnique: vi.fn() },
   user: { findUnique: vi.fn(), update: vi.fn() },
-  claimAttempt: { findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+  claimAttempt: { updateMany: vi.fn(), deleteMany: vi.fn() },
+  $runCommandRaw: vi.fn(),
 }));
 const sessionMock = vi.hoisted(() => vi.fn());
 
@@ -36,8 +37,9 @@ beforeEach(async () => {
     )
   );
   prismaMock.user.update.mockResolvedValue({});
-  prismaMock.claimAttempt.findUnique.mockResolvedValue(null);
-  prismaMock.claimAttempt.upsert.mockResolvedValue({ count: 1 });
+  prismaMock.claimAttempt.updateMany.mockResolvedValue({ count: 1 });
+  prismaMock.claimAttempt.deleteMany.mockResolvedValue({ count: 0 });
+  prismaMock.$runCommandRaw.mockResolvedValue({ ok: 1, value: { count: 1 } });
   prismaMock.claimAttempt.deleteMany.mockResolvedValue({ count: 0 });
 });
 
@@ -79,14 +81,18 @@ describe("POST /api/account/password", () => {
   });
 
   it("después de varios intentos fallidos pide esperar y no compara la contraseña", async () => {
-    prismaMock.claimAttempt.findUnique.mockResolvedValue({ count: 5 });
+    prismaMock.$runCommandRaw.mockResolvedValue({ ok: 1, value: { count: 6 } });
     const res = await post({ current: TEMP, next: "mi-clave-privada", confirm: "mi-clave-privada" });
     expect(res.status).toBe(429);
     expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
-  it("una contraseña actual equivocada cuenta como intento", async () => {
+  it("una contraseña actual equivocada cuenta como intento; una correcta no", async () => {
     await post({ current: "no-es-esta", next: "mi-clave-privada", confirm: "mi-clave-privada" });
-    expect(prismaMock.claimAttempt.upsert).toHaveBeenCalledTimes(1);
+    expect(prismaMock.$runCommandRaw).toHaveBeenCalledTimes(1);
+    expect(prismaMock.claimAttempt.updateMany).not.toHaveBeenCalled();
+
+    await post({ current: TEMP, next: "mi-clave-privada", confirm: "mi-clave-privada" });
+    expect(prismaMock.claimAttempt.updateMany).toHaveBeenCalledTimes(1);
   });
 });
