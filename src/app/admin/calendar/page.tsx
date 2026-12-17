@@ -13,6 +13,7 @@ import CreateAppointmentModal from "@/components/admin/CreateAppointmentModal";
 import EditAppointmentModal from "@/components/admin/EditAppointmentModal";
 import PaymentModal from "@/components/admin/PaymentModal";
 import DayAgenda, { AgendaAppointment } from "@/components/admin/DayAgenda";
+import DayDots from "@/components/admin/DayDots";
 import NoteEditor from "@/components/notes/NoteEditor";
 import { listNotesInRange } from "@/components/notes/notesApi";
 import { LockIcon } from "@/components/notes/icons";
@@ -224,9 +225,6 @@ function CalendarContent() {
     );
   };
 
-  const dotClass = (a: AgendaAppointment) =>
-    a.paymentStatus === "PAID" ? "bg-[#3FA463]" : a.paymentStatus === "PARTIAL" ? "bg-[#3D7FE0]" : "bg-[#E9A825]";
-
   return (
     <main className="mx-auto max-w-[760px] px-4 pt-1.5 pb-10 lg:mx-0 lg:max-w-[1100px] lg:px-7">
       <h1 className="ui-ptitle mb-4 mt-1.5">agenda</h1>
@@ -272,8 +270,10 @@ function CalendarContent() {
                   key={day.toString()}
                   onClick={() => setSelectedDate(day)}
                   aria-pressed={selected}
-                  aria-label={format(day, "EEEE d 'de' MMMM", { locale: es })}
-                  className={`relative grid min-h-[46px] content-center justify-items-center gap-[3px] rounded-xl text-[.95rem] ${
+                  aria-label={`${format(day, "EEEE d 'de' MMMM", { locale: es })}${
+                    confirmed.length > 0 ? `, ${confirmed.length} ${confirmed.length === 1 ? "cita" : "citas"}` : ""
+                  }`}
+                  className={`relative grid min-h-[48px] content-center justify-items-center gap-[3px] rounded-xl text-[.95rem] ${
                     selected
                       ? "bg-ink text-paper"
                       : `${current ? "shadow-[inset_0_0_0_1.5px_rgb(42_36_33)]" : ""} ${
@@ -282,17 +282,7 @@ function CalendarContent() {
                   }`}
                 >
                   {format(day, "d")}
-                  <span className="flex h-2 gap-[3px]" aria-hidden="true">
-                    {confirmed.slice(0, 3).map((a) => (
-                      <i
-                        key={a.id}
-                        className={`h-2 w-2 rounded-full ${past && !selected ? "bg-ink/15" : dotClass(a)} ${selected ? "shadow-[0_0_0_1.5px_rgb(42_36_33)]" : ""}`}
-                      />
-                    ))}
-                    {hasNotes && (
-                      <i className={`h-2 w-2 rounded-full bg-[#A361DC] ${selected ? "shadow-[0_0_0_1.5px_rgb(42_36_33)]" : ""}`} />
-                    )}
-                  </span>
+                  <DayDots appointments={confirmed} hasNotes={hasNotes} selected={selected} past={past} />
                 </button>
               );
             })}
