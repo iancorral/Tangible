@@ -91,13 +91,13 @@ test("el horario pedido deja de ofrecerse y se libera al rechazarlo", async ({ p
   const { day, time } = await book(page, client);
   await expect(page.getByTestId("booking-whatsapp")).toBeVisible({ timeout: 15_000 });
 
-  /** Horarios que la página ofrece ese mismo día. */
+  /** Horarios que la página ofrece ese mismo día; ninguno si ya se llenó. */
   const offered = async () => {
     await page.goto("/");
     await page.getByTestId("service-category").first().click();
     await page.getByTestId("service-option").first().click();
     await page.getByTestId("booking-day").nth(day).click();
-    await expect(page.getByTestId("booking-time").first()).toBeVisible();
+    await expect(page.getByTestId("booking-time").or(page.getByText("Agenda llena este día")).first()).toBeVisible();
     return (await page.getByTestId("booking-time").allInnerTexts()).map((t) => t.trim());
   };
   expect(await offered()).not.toContain(time);

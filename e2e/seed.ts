@@ -3,7 +3,7 @@
 // Nombres y teléfonos son inventados (lada 614 con 555, que no existe).
 
 import bcrypt from "bcryptjs";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Service } from "@prisma/client";
 import { chihuahuaToUTC, getChihuahuaParts } from "../src/lib/timezone";
 import { E2E_TARGETS, E2E_USER } from "./constants";
 
@@ -85,11 +85,11 @@ async function main() {
     });
   }
 
-  const services = await Promise.all(
-    SERVICES.map(([category, name, duration, price]) =>
-      prisma.service.create({ data: { studioId, category, name, duration, price } }),
-    ),
-  );
+  // Uno por uno: todos a la vez quedaban en orden distinto en cada corrida.
+  const services: Service[] = [];
+  for (const [category, name, duration, price] of SERVICES) {
+    services.push(await prisma.service.create({ data: { studioId, category, name, duration, price } }));
+  }
   const svc = (name: string) => {
     const found = services.find((s) => s.name === name);
     if (!found) throw new Error(`Servicio no sembrado: ${name}`);
