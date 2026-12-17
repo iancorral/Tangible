@@ -4,7 +4,7 @@ import { login, watchErrors } from "./helpers";
 type Client = { name: string; phone: string };
 
 /** Elige servicio, el primer horario libre y manda sus datos. Devuelve el día y la hora elegidos. */
-async function book(page: Page, client: Client): Promise<{ day: number; time: string }> {
+async function book(page: Page, client: Client, { remembered = false } = {}): Promise<{ day: number; time: string }> {
   await page.goto("/");
   await page.getByTestId("service-category").first().click();
   await page.getByTestId("service-option").first().click();
@@ -29,9 +29,11 @@ async function book(page: Page, client: Client): Promise<{ day: number; time: st
   await slot.click();
 
   await page.locator('[data-testid="booking-continue"]:visible').click();
-  // A quien ya reservó en ese navegador la página la recuerda y no pide sus datos.
-  await expect(page.getByTestId("booking-submit")).toBeVisible();
-  if (await page.getByTestId("client-name").isVisible()) {
+  // A quien ya reservó en ese navegador la página la saluda y no pide sus datos.
+  // El saludo tarda un instante: hay que esperarlo, no ver si los campos están.
+  if (remembered) {
+    await expect(page.getByText(`Hola de nuevo, ${client.name.split(" ")[0]}`)).toBeVisible();
+  } else {
     await page.getByTestId("client-name").fill(client.name);
     await page.getByTestId("client-phone").fill(client.phone);
   }
@@ -123,7 +125,7 @@ test("un teléfono no puede tener dos solicitudes sin contestar", async ({ page 
   await expect(page.getByTestId("booking-whatsapp")).toBeVisible({ timeout: 15_000 });
 
   const dialog = page.waitForEvent("dialog");
-  const second = book(page, client);
+  const second = book(page, client, { remembered: true });
   const message = await dialog;
   expect(message.message()).toMatch(/solicitud tuya por confirmar/);
   await message.accept();
